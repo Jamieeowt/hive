@@ -3,11 +3,16 @@
 All notable features, fixes, and architectural updates for **Hive** are documented in this file.
 
 ## [Unreleased]
-* Migration of property listing photo uploads and tenant review proof uploads to Cloudflare R2.
 * In-app messaging (`chat.php`) between Seekers and Keepers.
 * Roommate finder and compatibility matching module.
 
 ---
+## [v0.1.1.2] - 2026-11-29
+### Changed
+* **Property Listing Photo Uploads (`post_listing.php`):** Migrated multi-photo room uploads from local disk storage (`uploads/listings/`) to Cloudflare R2 under the `listings/` prefix, with binary `finfo_file()` MIME type checks (`image/jpeg`, `image/png`, `image/webp`) and automated `deleteFromR2()` rollback cleanup if a database transaction fails.
+* **Tenant Review Proof Uploads (`room_details.php`):** Migrated tenancy proof attachments (`proof_photo`) from `uploads/review_proofs/` to Cloudflare R2 under the `review_proofs/` prefix with binary MIME verification and rollback cleanup.
+* **Presigned Listing Photo Rendering (`hives_hub.php`, `room_details.php`, `my_listings.php`):** Wrapped all listing cover images and room gallery photos in 60-minute `getR2SignedUrl()` links while preserving backward compatibility for legacy local `uploads/` files.
+
 ## [v0.1.1.1] - 2026-11-29
 ### Added
 * **Cloudflare R2 Storage Helper (`r2_storage.php`):** Built a centralized S3-compatible storage layer (`getR2Client`, `uploadToR2`, `getR2SignedUrl`, `deleteFromR2`) supporting private bucket uploads, 15-minute temporary presigned view URLs, automated object deletion, and backward compatibility with legacy local `uploads/` paths.
@@ -19,6 +24,9 @@ All notable features, fixes, and architectural updates for **Hive** are document
 ## [v0.1.1] - 2026-11-29
 ### Added 
 * **Dependency Management (Composer):** Initialized `composer.json` and `composer.lock` and installed `aws/aws-sdk-php` in preparation for Cloudflare R2 object storage integration.* **Cloudflare R2 Secret Template:** Added placeholder R2 configuration constants (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_ENDPOINT`) to `config_secrets.example.php`.
+
+### Changed
+* **Git Ignore Rules (`.gitignore`):** Excluded `vendor/`, `node_modules/`, and `config_secrets.php` from version control to keep third-party packages and local API credentials out of the repository.
 
 ## [v0.1.0] - 2026-11-28 (Baseline Snapshot)
 ### Added
@@ -34,9 +42,6 @@ All notable features, fixes, and architectural updates for **Hive** are document
   * Added profile editing (`first_name`, `last_name`, `contact_no`, `sex`).
   * Added role and document verification status badges (`Verified`, `Pending Review`, `Rejected`).
   * Added file re-upload form (`JPG`, `PNG`, `PDF` up to 5MB) for rejected Seekers and Keepers that cleans up old files and re-queues accounts for Admin review.
-
-### Changed
-* **Git Ignore Rules (`.gitignore`):** Excluded `vendor/`, `node_modules/`, and `config_secrets.php` from version control to keep third-party packages and local API credentials out of the repository.
 
 ### Fixed
 * Enabled `extension=zip` in XAMPP `php.ini` so Composer can extract archive distributions locally.

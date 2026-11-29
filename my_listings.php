@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once 'db_connect.php';
+require_once 'r2_storage.php';
 
 // 1. Restrict access strictly to Keepers (user_code = 2)
 if (!isset($_SESSION['user_id']) || (int)$_SESSION['user_code'] !== 2) {
@@ -31,7 +32,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } else {
         // ACTION A: Quick Status Update ('Available', 'Occupied', 'Removed')
         if ($action === 'update_status') {
-            $new_status      = trim($_POST['new_status'] ?? '');
+            $new_status       = trim($_POST['new_status'] ?? '');
             $allowed_statuses = ['Available', 'Occupied', 'Removed'];
 
             if (!in_array($new_status, $allowed_statuses, true)) {
@@ -292,7 +293,8 @@ if ($edit_id > 0) {
     <?php else: ?>
         <?php foreach ($my_listings as $row): ?>
             <?php
-                $photo = !empty($row['cover_photo']) ? $row['cover_photo'] : 'https://via.placeholder.com/220x150?text=No+Photo';
+                $signed_cover = !empty($row['cover_photo']) ? getR2SignedUrl($row['cover_photo'], '+60 minutes') : null;
+                $photo = !empty($signed_cover) ? $signed_cover : 'https://via.placeholder.com/220x150?text=No+Photo';
                 $status_class = ($row['status'] === 'Taken Down') ? 'status-Taken' : 'status-' . $row['status'];
             ?>
             <div class="listing-card">
@@ -344,6 +346,5 @@ if ($edit_id > 0) {
         <?php endforeach; ?>
     <?php endif; ?>
 </div>
-
 </body>
 </html>

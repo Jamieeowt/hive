@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once 'db_connect.php';
+require_once 'r2_storage.php';
 
 // 1. Restrict access strictly to Keepers (user_code = 2)
 if (!isset($_SESSION['user_id']) || (int)$_SESSION['user_code'] !== 2) {
@@ -65,7 +66,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $furnish              = trim($_POST['furnish'] ?? 'Semi-furnished');
         // Junction selections
         $selected_inclusions  = $_POST['inclusion_ids'] ?? []; // array of inclusion_id
-        $selected_rules = $_POST['rule_ids'] ?? [];
+        $selected_rules       = $_POST['rule_ids'] ?? [];
 
         // Basic validation
         if ($title === '' || $monthly_rent <= 0 || $no_tenant < 1) {
@@ -77,10 +78,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } elseif (!isset($_FILES['room_photos']) || empty($_FILES['room_photos']['name'][0])) {
             $error = "Please upload at least one room photo.";
         } else {
-            // Validate images before starting transaction
-            $allowed_ext = ['jpg', 'jpeg', 'png', 'webp'];
-            $valid_files = [];
-            $total_files = count($_FILES['room_photos']['name']);
+            // Validate images & binary MIME types before starting transaction
+            $allowed_ext   = ['jpg', 'jpeg', 'png', 'webp'];
+            $allowed_mimes = ['image/jpeg', 'image/png', 'image/webp'];
+            $valid_files   = [];
+            $total_files   = count($_FILES['room_photos']['name']);
+            $finfo         = finfo_open(FILEINFO_MIME_TYPE);
 
             for ($i = 0; $i < $total_files; $i++) {
                 if ($_FILES['room_photos']['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
@@ -88,20 +91,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $error = "Error uploading image #" . ($i + 1) . ".";
                     break;
                 }
-                $ext = strtolower(pathinfo($_FILES['room_photos']['name'][$i], PATHINFO_EXTENSION));
-                if (!in_array($ext, $allowed_ext)) {
-                    $error = "Invalid format for '{$_FILES['room_photos']['name'][$i]}'. Use JPG, PNG, or WEBP.";
+
+                $ext       = strtolower(pathinfo($_FILES['room_photos']['name'][$i], PATHINFO_EXTENSION));
+                $mime_type = finfo_file($finfo, $_FILES['room_photos']['tmp_name'][$i]);
+
+                if (!in_array($ext, $allowed_ext, true) || !in_array($mime_type, $allowed_mimes, true)) {
+                    $error = "Invalid format for '{$_FILES['room_photos']['name'][$i]}'. Use a valid JPG, PNG, or WEBP image.";
                     break;
                 }
                 if ($_FILES['room_photos']['size'][$i] > 5 * 1024 * 1024) {
                     $error = "Image '{$_FILES['room_photos']['name'][$i]}' exceeds 5MB.";
                     break;
                 }
+
                 $valid_files[] = [
                     'tmp_name' => $_FILES['room_photos']['tmp_name'][$i],
-                    'ext'      => $ext
+                    'ext'      => $ext,
+                    'mime'     => $mime_type
                 ];
             }
+            finfo_close($finfo);
 
             if ($error === '' && empty($valid_files)) {
                 $error = "Please select at least one valid room photo.";
@@ -145,28 +154,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $listing_id = $conn->insert_id;
                     $stmt_list->close();
 
-                    // Step C: Save photos into `listing_photo` (column: image_url)
-                    $upload_dir = 'uploads/listings/';
-                    if (!is_dir($upload_dir)) {
-                        mkdir($upload_dir, 0777, true);
-                    }
-
+                    // Step C: Upload photos to Cloudflare R2 ('listings/') and insert into `listing_photo`
                     $stmt_photo = $conn->prepare("
                         INSERT INTO listing_photo (listing_id, image_url, is_primary)
                         VALUES (?, ?, ?)
                     ");
 
                     foreach ($valid_files as $idx => $file) {
-                        $filename    = "room_{$listing_id}_{$idx}_" . time() . "." . $file['ext'];
-                        $target_path = $upload_dir . $filename;
-
-                        if (!move_uploaded_file($file['tmp_name'], $target_path)) {
-                            throw new Exception("Failed to move uploaded image file.");
+                        $r2_object_key = uploadToR2($file['tmp_name'], 'listings', $file['ext'], $file['mime']);
+                        if ($r2_object_key === false) {
+                            throw new Exception("Failed to upload image #" . ($idx + 1) . " to cloud storage.");
                         }
-                        $saved_paths[] = $target_path;
+
+                        $saved_paths[] = $r2_object_key;
                         $is_primary    = ($idx === 0) ? 1 : 0;
 
-                        $stmt_photo->bind_param("isi", $listing_id, $target_path, $is_primary);
+                        $stmt_photo->bind_param("isi", $listing_id, $r2_object_key, $is_primary);
                         $stmt_photo->execute();
                     }
                     $stmt_photo->close();
@@ -204,7 +207,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 } catch (Exception $e) {
                     $conn->rollback();
                     foreach ($saved_paths as $path) {
-                        if (file_exists($path)) unlink($path);
+                        deleteFromR2($path);
                     }
                     $error = "Failed to publish listing: " . $e->getMessage();
                 }
@@ -323,7 +326,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 </select>
             </div>
             <div>
-                <label>Max Tenants (`no_tenant`) *</label>
+                <label>Max Tenants *</label>
                 <input type="number" name="no_tenant" min="1" value="1" required>
             </div>
         </div>
@@ -408,6 +411,5 @@ function togglePropertyMode(mode) {
     }
 }
 </script>
-
 </body>
 </html>

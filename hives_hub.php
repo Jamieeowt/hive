@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once 'db_connect.php';
+require_once 'r2_storage.php';
 
 $is_logged_in = isset($_SESSION['user_id']);
 
@@ -176,13 +177,6 @@ $stmt->close();
 <body>
 
 <div class="topbar">
-    <!-- <div>
-        <a href="hives_hub.php" style="text-decoration:none; color:#1f2937; font-size:18px;">
-            <strong>HIVE</strong>
-        </a>
-        <span style="font-size:13px; color:#6b7280; margin-left:6px;">Hub</span>
-    </div> -->
-
     <nav style="display:flex; align-items:center; gap:16px; font-size:14px;">
         <a href="hives_hub.php" style="text-decoration:none; color:#d97706; font-weight:bold;">Hives Hub</a>
 
@@ -304,8 +298,12 @@ $stmt->close();
         <?php else: ?>
             <div class="grid">
                 <?php foreach ($listings as $row): ?>
+                    <?php
+                        $signed_cover = !empty($row['primary_photo']) ? getR2SignedUrl($row['primary_photo'], '+60 minutes') : null;
+                        $cover_src = !empty($signed_cover) ? $signed_cover : 'https://via.placeholder.com/400x220?text=Hive+Room';
+                    ?>
                     <div class="card">
-                        <img src="<?= htmlspecialchars($row['primary_photo'] ?? 'https://via.placeholder.com/400x220?text=Hive+Room') ?>" alt="Room Photo">
+                        <img src="<?= htmlspecialchars($cover_src) ?>" alt="Room Photo">
                         <div class="card-body">
                             <div>
                                 <span class="badge"><?= htmlspecialchars($row['purpose']) ?></span>

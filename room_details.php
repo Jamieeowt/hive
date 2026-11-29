@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once 'db_connect.php';
+require_once 'r2_storage.php';
 
 // Enforce login (Guests are restricted to Hives Hub preview)
 if (!isset($_SESSION['user_id'])) {
@@ -98,41 +99,43 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $error = "Keepers cannot review their own listing.";
         } elseif ($rating < 1 || $rating > 5) {
             $error = "Please select a rating between 1 and 5 stars.";
-        } elseif (!in_array($tenant_status, ['Current', 'Past'])) {
+        } elseif (!in_array($tenant_status, ['Current', 'Past'], true)) {
             $error = "Invalid tenant status selected.";
         } elseif (!isset($_FILES['proof_photo']) || $_FILES['proof_photo']['error'] !== UPLOAD_ERR_OK) {
             $error = "Please upload a valid photo proving your tenancy.";
         } else {
-            $allowed_ext = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
-            $file_ext    = strtolower(pathinfo($_FILES['proof_photo']['name'], PATHINFO_EXTENSION));
+            $allowed_ext   = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+            $allowed_mimes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+            $file_ext      = strtolower(pathinfo($_FILES['proof_photo']['name'], PATHINFO_EXTENSION));
 
-            if (!in_array($file_ext, $allowed_ext)) {
-                $error = "Invalid file type. Only JPG, PNG, WEBP, or PDF files are allowed.";
+            $finfo     = finfo_open(FILEINFO_MIME_TYPE);
+            $mime_type = finfo_file($finfo, $_FILES['proof_photo']['tmp_name']);
+            finfo_close($finfo);
+
+            if (!in_array($file_ext, $allowed_ext, true) || !in_array($mime_type, $allowed_mimes, true)) {
+                $error = "Invalid file type. Only valid JPG, PNG, WEBP, or PDF files are allowed.";
             } elseif ($_FILES['proof_photo']['size'] > 5 * 1024 * 1024) {
                 $error = "Proof file must be under 5MB.";
             } else {
-                $upload_dir = 'uploads/review_proofs/';
-                if (!is_dir($upload_dir)) {
-                    mkdir($upload_dir, 0777, true);
-                }
+                // Upload tenancy proof to Cloudflare R2 under 'review_proofs/'
+                $r2_proof_key = uploadToR2($_FILES['proof_photo']['tmp_name'], 'review_proofs', $file_ext, $mime_type);
 
-                $new_filename = "proof_{$listing_id}_{$user_id}_" . time() . "." . $file_ext;
-                $target_path  = $upload_dir . $new_filename;
-
-                if (move_uploaded_file($_FILES['proof_photo']['tmp_name'], $target_path)) {
+                if ($r2_proof_key !== false) {
                     $stmt = $conn->prepare("
                         INSERT INTO review (listing_id, reviewer_id, rating, comment, proof_document_url, tenant_status, is_verified_tenant, verification_status)
                         VALUES (?, ?, ?, ?, ?, ?, 0, 'Pending')
                     ");
-                    $stmt->bind_param("iiisss", $listing_id, $user_id, $rating, $comment, $target_path, $tenant_status);
+                    $stmt->bind_param("iiisss", $listing_id, $user_id, $rating, $comment, $r2_proof_key, $tenant_status);
+
                     if ($stmt->execute()) {
                         $message = "Review submitted! It will appear once an administrator verifies your proof of tenancy.";
                     } else {
+                        deleteFromR2($r2_proof_key);
                         $error = "Database error while saving your review.";
                     }
                     $stmt->close();
                 } else {
-                    $error = "Failed to save uploaded proof file.";
+                    $error = "Failed to upload proof file to cloud storage. Please try again.";
                 }
             }
         }
@@ -277,7 +280,11 @@ if (!empty($reviews)) {
         <div class="gallery">
             <?php if (!empty($photos)): ?>
                 <?php foreach ($photos as $photo): ?>
-                    <img src="<?= htmlspecialchars($photo['image_url']) ?>" alt="Listing Photo">
+                    <?php
+                        $signed_photo_url = getR2SignedUrl($photo['image_url'], '+60 minutes');
+                        $img_src = !empty($signed_photo_url) ? $signed_photo_url : 'https://via.placeholder.com/800x350?text=Image+Unavailable';
+                    ?>
+                    <img src="<?= htmlspecialchars($img_src) ?>" alt="Listing Photo">
                 <?php endforeach; ?>
             <?php else: ?>
                 <img src="https://via.placeholder.com/800x350?text=No+Photos+Uploaded+Yet" alt="No Photo">
