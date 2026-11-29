@@ -271,7 +271,7 @@ $pending_reviews = $conn->query("
 
 <!-- 1. SEEKER COR & KEEPER ID VERIFICATION QUEUE -->
 <div class="section">
-    <h3>User Verification Queue (Seeker PUP COR & Keeper Valid ID)</h3>
+    <h3>User Verification Queue</h3>
     <?php if (empty($pending_verifications)): ?>
         <p style="color:#6b7280;">No Seekers or Keepers currently awaiting document verification.</p>
     <?php else: ?>

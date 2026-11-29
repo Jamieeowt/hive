@@ -146,7 +146,7 @@ $signed_doc_url = !empty($user['id_document_url']) ? getR2SignedUrl($user['id_do
 <div class="container">
     <div style="display:flex; justify-content:space-between; align-items:center;">
         <h2 style="margin:0;">Account Settings</h2>
-        <a href="hives_hub.php" style="font-size:14px; color:#d97706; text-decoration:none;">← Back to Hives Hub</a>
+        <a href="hives_hub.php" style="font-size:14px; color:#d97706; text-decoration:none;">Back to Hives Hub</a>
     </div>
 
     <p>
@@ -245,7 +245,7 @@ $signed_doc_url = !empty($user['id_document_url']) ? getR2SignedUrl($user['id_do
         <input type="text" name="last_name" value="<?= htmlspecialchars($user['last_name']) ?>" required>
 
         <label>Contact Number</label>
-        <input type="text" name="contact_no" value="<?= htmlspecialchars($user['contact_no']) ?>" required>
+        <input type="text" name="contact_no" value="<?= htmlspecialchars($user['contact_no']) ?>" disabled>
 
         <label>Sex</label>
         <select name="sex">

@@ -9,3 +9,6 @@ define('R2_ACCESS_KEY_ID', 'your_r2_access_key_id');
 define('R2_SECRET_ACCESS_KEY', 'your_r2_secret_access_key');
 define('R2_BUCKET_NAME', 'hive-uploads');
 define('R2_ENDPOINT', 'https://your_cloudflare_account_id.r2.cloudflarestorage.com');
+
+// Gemini API (for BuzzBot chatbot)
+define('GEMINI_API_KEY', 'YOUR_GEMINI_API_KEY_HERE');
