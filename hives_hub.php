@@ -336,6 +336,6 @@ $stmt->close();
         <?php endif; ?>
     </main>
 </div>
-
+<?php include 'chatbot_widget.php'; ?>
 </body>
 </html>

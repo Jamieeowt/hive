@@ -7,6 +7,18 @@ All notable features, fixes, and architectural updates for **Hive** are document
 * Roommate finder and compatibility matching module.
 
 ---
+
+## [v0.2.0] - 2026-11-30
+### Added
+* **BuzzBot AI Assistant Integration (`hives_hub.php`, `room_details.php`):** Embedded the floating `chatbot_widget.php` component across the main browsing hub and listing detail pages so guests and verified users can ask platform usage questions without leaving the page.
+
+### Changed
+* **Gemini Model Upgrade (`chatbot_api.php`):** Replaced the retired `gemini-2.0-flash` endpoint (shut down June 1, 2026, which caused `404 Model Not Found` errors) with `gemini-3.5-flash-lite`[cite: 2].
+* **Expanded Response Token Budget (`chatbot_api.php`):** Increased `maxOutputTokens` from `500` to `1500` to prevent truncated or empty responses on multi-step guidance queries[cite: 2].
+
+### Fixed
+* **Chat Form Submission & Regex Compatibility (`chatbot_widget.php`):** Replaced the lookbehind italic regex in `formatBotText()` with a cross-browser compatible pattern and consolidated Enter-key submission handling to prevent full-page reloads when sending messages[cite: 3].
+
 ## [v0.1.1.2] - 2026-11-29
 ### Changed
 * **Property Listing Photo Uploads (`post_listing.php`):** Migrated multi-photo room uploads from local disk storage (`uploads/listings/`) to Cloudflare R2 under the `listings/` prefix, with binary `finfo_file()` MIME type checks (`image/jpeg`, `image/png`, `image/webp`) and automated `deleteFromR2()` rollback cleanup if a database transaction fails.

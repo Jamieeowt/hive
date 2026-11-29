@@ -258,7 +258,7 @@ if (!empty($reviews)) {
 <div class="container">
     <div class="topbar">
         <div>
-            <a href="hives_hub.php" style="text-decoration:none; color:#d97706; font-weight:bold;">← Back to Hives Hub</a>
+            <a href="hives_hub.php" style="text-decoration:none; color:#d97706; font-weight:bold;">Back to Hives Hub</a>
         </div>
         <div>
             <a href="chat.php" style="text-decoration:none; color:#374151; margin-right:14px;">Messages</a>
@@ -499,5 +499,6 @@ if (!empty($reviews)) {
         </div>
     </div>
 </div>
+<?php include 'chatbot_widget.php'; ?>
 </body>
 </html>
