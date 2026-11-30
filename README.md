@@ -35,6 +35,8 @@
 | **Transactional Email** | Brevo SMTP (`phpmailer/phpmailer`) |
 | **AI Assistant** | Google Gemini API (`gemini-3.5-flash-lite`) |
 
+---
+
 ## Project Structure
 
 ```text
@@ -54,7 +56,8 @@ hive/
 ├── settings.php                 # Account & profile settings
 ├── CHANGELOG.md                 # Version release notes
 └── composer.json                # PHP dependencies (AWS SDK, PHPMailer)
-'''
+```
+
 ---
 
 ## Local Setup & Installation
@@ -64,10 +67,10 @@ hive/
 * **Composer** (PHP dependency manager)
 
 ### 2. Clone & Install Dependencies
-Place the repository inside `C:\xampp\htdocs\hive` and install Composer packages (`aws/aws-sdk-php` and `phpmailer/phpmailer`):
+Place the repository inside your XAMPP `htdocs` directory and install Composer packages (`aws/aws-sdk-php` and `phpmailer/phpmailer`):
 
 ```bash
 git clone [https://github.com/jedelxx/hive.git](https://github.com/jedelxx/hive.git) C:\xampp\htdocs\hive
 cd C:\xampp\htdocs\hive
 composer install
-'''
+```
