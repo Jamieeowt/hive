@@ -54,7 +54,7 @@ hive/
 ├── settings.php                 # Account & profile settings
 ├── CHANGELOG.md                 # Version release notes
 └── composer.json                # PHP dependencies (AWS SDK, PHPMailer)
-
+'''
 ---
 
 ## Local Setup & Installation
@@ -70,3 +70,4 @@ Place the repository inside `C:\xampp\htdocs\hive` and install Composer packages
 git clone [https://github.com/jedelxx/hive.git](https://github.com/jedelxx/hive.git) C:\xampp\htdocs\hive
 cd C:\xampp\htdocs\hive
 composer install
+'''
