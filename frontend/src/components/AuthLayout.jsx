@@ -69,7 +69,7 @@ export default function AuthLayout({
                   src={buildings}
                   alt=""
                   aria-hidden="true"
-                  className="h-full w-1/4 object-contain opacity-50 object-bottom"
+                  className="h-full w-1/4 object-contain opacity-80 object-bottom"
                 />
               ))}
             </div>
@@ -81,7 +81,7 @@ export default function AuthLayout({
                   ✓
                 </span>
                 <span className="font-manrope text-xs text-[#423738]">
-                  Completely free
+                  Completely free & legitimate
                 </span>
               </div>
 
@@ -99,7 +99,7 @@ export default function AuthLayout({
                   ✓
                 </span>
                 <span className="font-manrope text-xs text-[#423738]">
-                  Legitimate listing
+                  AI assistant support
                 </span>
               </div>
             </div>

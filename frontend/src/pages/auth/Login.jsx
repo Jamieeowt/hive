@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
 import AuthInput from "../../components/AuthInput";
+import HiveButton from "../../components/HiveButton";
+import { playButtonSound } from "../../utils/buttonSound";
 
 export default function Login() {
   const [errors, setErrors] = useState({});
@@ -9,6 +11,7 @@ export default function Login() {
 
   function handleLogin(event) {
     event.preventDefault();
+    playButtonSound();
 
     const formData = new FormData(event.currentTarget);
 
@@ -64,16 +67,19 @@ export default function Login() {
           type="password"
           placeholder="Enter your password"
           autoComplete="current-password"
-          error={errors.password || loginError}
+          error={errors.password}
         />
 
-        <button
-          type="submit"
-          className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#E59312] px-5 font-bold text-[#1A141A] transition duration-200 hover:-translate-y-0.5 hover:bg-[#F4B315] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#8E5915] focus:ring-offset-2"
-        >
+        {loginError && (
+          <p role="alert" className="-mt-3 text-sm font-medium text-red-600">
+            {loginError}
+          </p>
+        )}
+
+        <HiveButton type="submit" className="cursor-pointer">
           Log in
           <span className="text-xl">→</span>
-        </button>
+        </HiveButton>
       </form>
     </AuthLayout>
   );

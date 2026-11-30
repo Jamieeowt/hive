@@ -2,10 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
 import AuthInput from "../../components/AuthInput";
+import HiveButton from "../../components/HiveButton";
+import { playButtonSound } from "../../utils/buttonSound";
 
 export default function Signup() {
   const [accountType, setAccountType] = useState("");
   const [idFile, setIdFile] = useState(null);
+  const [corFile, setCorFile] = useState(null);
   const [errors, setErrors] = useState({});
   const [showSuccess, setShowSuccess] = useState(false);
 
@@ -22,10 +25,19 @@ export default function Signup() {
         valid_id_file: "",
       }));
     }
+
+    if (selectedType === "keeper") {
+      setCorFile(null);
+      setErrors((previousErrors) => ({
+        ...previousErrors,
+        cor_file: "",
+      }));
+    }
   }
 
   function handleSignup(event) {
     event.preventDefault();
+    playButtonSound();
 
     const formData = new FormData(event.currentTarget);
 
@@ -39,8 +51,14 @@ export default function Signup() {
     const sex = getValue("sex");
     const password = String(formData.get("password") || "");
     const validIdType = getValue("valid_id_type");
+    const termsAccepted = getValue("terms_accepted");
 
     const newErrors = {};
+
+    if (!termsAccepted) {
+      newErrors.terms_accepted =
+        "Please agree to the Terms & Conditions and Data Privacy Policy.";
+    }
 
     if (!accountType) {
       newErrors.account_type = "Please choose an account type.";
@@ -80,6 +98,21 @@ export default function Signup() {
       newErrors.password = "Please enter a password.";
     } else if (password.length < 8) {
       newErrors.password = "Password must be at least 8 characters.";
+    }
+
+    if (accountType === "seeker") {
+      if (!corFile) {
+        newErrors.cor_file = "Please upload your Certificate of Registration.";
+      } else {
+        const allowedTypes = ["image/png", "image/jpeg", "application/pdf"];
+
+        if (!allowedTypes.includes(corFile.type)) {
+          newErrors.cor_file =
+            "Only PNG, JPG, JPEG, and PDF files are allowed.";
+        } else if (corFile.size > 5 * 1024 * 1024) {
+          newErrors.cor_file = "File size must not exceed 5 MB.";
+        }
+      }
     }
 
     if (accountType === "keeper") {
@@ -257,6 +290,81 @@ export default function Signup() {
             error={errors.password}
           />
 
+          {/* seeker-only verification fields */}
+          {accountType === "seeker" && (
+            <div className="flex flex-col gap-4 rounded-xl border border-[#D3AF85]/50 bg-[#FFFCF5] p-4">
+              <div>
+                <h3 className="font-poppins text-base font-bold text-[#8E5915]">
+                  Seeker Verification
+                </h3>
+
+                <p className="font-manrope mt-1 text-xs leading-5 text-[#8A7C76]">
+                  Please upload your Certificate of Registration (COR) to verify
+                  your status as a student.
+                </p>
+              </div>
+
+              {/* upload COR */}
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="cor_file"
+                  className="text-sm font-semibold text-[#423738]"
+                >
+                  Upload Certificate of Registration
+                </label>
+
+                <label
+                  htmlFor="cor_file"
+                  className={`flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed bg-white px-4 py-5 text-center transition hover:border-[#E59312] hover:bg-[#FFF9E8] ${
+                    errors.cor_file ? "border-red-500" : "border-[#D3AF85]"
+                  }`}
+                >
+                  <span className="text-2xl text-[#E59312]">↑</span>
+
+                  <span className="mt-1 text-sm font-bold text-[#8E5915]">
+                    Upload PNG, JPG, JPEG, or PDF
+                  </span>
+
+                  <span className="font-manrope mt-1 text-xs text-[#8A7C76]">
+                    Maximum file size: 5 MB
+                  </span>
+
+                  {corFile && (
+                    <span className="mt-3 max-w-full break-all text-xs font-semibold text-[#423738]">
+                      Selected: {corFile.name}
+                    </span>
+                  )}
+                </label>
+
+                <input
+                  id="cor_file"
+                  name="cor_file"
+                  type="file"
+                  accept="image/png,image/jpeg,image/jpg,application/pdf"
+                  required
+                  className="hidden"
+                  onChange={(event) => {
+                    setCorFile(event.target.files?.[0] || null);
+                    setErrors((previousErrors) => ({
+                      ...previousErrors,
+                      cor_file: "",
+                    }));
+                  }}
+                />
+
+                {errors.cor_file && (
+                  <p role="alert" className="text-xs text-red-600">
+                    {errors.cor_file}
+                  </p>
+                )}
+
+                <p className="font-manrope text-[11px] leading-5 text-[#8A7C76]">
+                  Ensure your COR is clear and readable.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* keeper-only verification fields */}
           {accountType === "keeper" && (
             <div className="flex flex-col gap-4 rounded-xl border border-[#D3AF85]/50 bg-[#FFFCF5] p-4">
@@ -325,11 +433,11 @@ export default function Signup() {
                   <span className="text-2xl text-[#E59312]">↑</span>
 
                   <span className="mt-1 text-sm font-bold text-[#8E5915]">
-                    Upload ID / Image / Document
+                    Upload PNG, JPG, JPEG, or PDF
                   </span>
 
                   <span className="font-manrope mt-1 text-xs text-[#8A7C76]">
-                    PNG, JPG, JPEG, or PDF
+                    Maximum file size: 5 MB
                   </span>
 
                   {idFile && (
@@ -364,13 +472,51 @@ export default function Signup() {
             </div>
           )}
 
-          <button
-            type="submit"
-            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#E59312] px-5 font-bold text-[#1A141A] transition duration-200 hover:-translate-y-0.5 hover:bg-[#F4B315] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#8E5915] focus:ring-offset-2"
-          >
+          {accountType && (
+            <div className="rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] p-3">
+              <p className="font-manrope text-xs leading-5 text-[#8E5915]">
+                <span className="font-bold">Reminder:</span> Your account will
+                be verified once your document is reviewed and approved.
+              </p>
+            </div>
+          )}
+
+          {/* terms and data privacy agreement checkbox */}
+          <div className="flex flex-col gap-1.5">
+            <label className="flex cursor-pointer items-center gap-2.5">
+              <input
+                type="checkbox"
+                name="terms_accepted"
+                value="yes"
+                required
+                className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[#E59312]"
+                aria-invalid={Boolean(errors.terms_accepted)}
+              />
+
+              <span className="font-manrope text-xs leading-5 text-[#423738]">
+                I have read and agree to the{" "}
+                <span className="font-bold text-[#8E5915]">
+                  Terms & Conditions
+                </span>{" "}
+                and{" "}
+                <span className="font-bold text-[#8E5915]">
+                  Data Privacy Policy
+                </span>
+                .
+              </span>
+            </label>
+
+            {errors.terms_accepted && (
+              <p role="alert" className="text-xs text-red-600">
+                {errors.terms_accepted}
+              </p>
+            )}
+          </div>
+
+          <HiveButton type="submit" className="cursor-pointer">
             Create Account
             <span className="text-xl">→</span>
-          </button>
+          </HiveButton>
         </form>
       </AuthLayout>
 
@@ -383,13 +529,13 @@ export default function Signup() {
           aria-labelledby="success-title"
         >
           <div className="w-full max-w-md rounded-2xl border border-[#D3AF85]/50 bg-[#FFF9E8] p-7 text-center shadow-2xl sm:p-9">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F4B315]/20">
-              <span className="text-4xl font-bold text-[#8E5915]">✓</span>
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#4BB543]/20">
+              <span className="text-4xl font-bold text-[#4BB543]">✓</span>
             </div>
 
             <h2
               id="success-title"
-              className="font-poppins mt-5 text-xl font-extrabold text-[#1A141A] sm:text-2xl"
+              className="font-poppins mt-5 text-xl font-bold text-[#1A141A] sm:text-2xl"
             >
               Account successfully created!
             </h2>
@@ -398,12 +544,17 @@ export default function Signup() {
               You may now log in.
             </p>
 
-            <Link
+            <HiveButton
+              as={Link}
               to="/"
-              className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-[#E59312] px-5 font-bold text-[#1A141A] transition hover:bg-[#F4B315] hover:shadow-lg"
+              onClick={playButtonSound}
+              fullWidth={false}
+              marginTop={false}
+              className="mt-6"
             >
               Log in here
-            </Link>
+              <span className="text-xl">→</span>
+            </HiveButton>
           </div>
         </div>
       )}
