@@ -37,6 +37,7 @@
 
 ## Project Structure
 
+```text
 hive/
 ├── admin_dashboard.php          # ID & PUP COR verification panel
 ├── chat.php                     # Real-time AJAX messaging & thread hub
