@@ -12,3 +12,12 @@ define('R2_ENDPOINT', 'https://your_cloudflare_account_id.r2.cloudflarestorage.c
 
 // Gemini API (for BuzzBot chatbot)
 define('GEMINI_API_KEY', 'YOUR_GEMINI_API_KEY_HERE');
+
+// Brevo SMTP Configuration
+define('SMTP_HOST', 'smtp-relay.brevo.com');
+define('SMTP_PORT', 587);
+define('SMTP_USER', 'YOUR_BREVO_SMTP_LOGIN@smtp-brevo.com');
+define('SMTP_PASS', 'xsmtpsib-YOUR_BREVO_SMTP_KEY_HERE');
+define('SMTP_FROM_EMAIL', 'YOUR_VERIFIED_SENDER_EMAIL@example.com');
+define('SMTP_FROM_NAME', 'HIVE Student Housing');
+define('APP_BASE_URL', 'http://localhost/hive');

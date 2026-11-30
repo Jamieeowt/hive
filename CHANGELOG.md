@@ -3,10 +3,22 @@
 All notable features, fixes, and architectural updates for **Hive** are documented in this file.
 
 ## [Unreleased]
-* In-app messaging (`chat.php`) between Seekers and Keepers.
 * Roommate finder and compatibility matching module.
 
 ---
+
+## [0.3.0] - 2026-11-30
+
+### Added
+- **Real-Time In-App Messaging (`chat.php`):** Built a two-pane conversation hub connecting verified PUP Seekers and Keepers per listing, featuring 3-second AJAX polling, live "Sent" / "Seen" read receipts (`is_read`), and sidebar unread message counters.
+- **Brevo SMTP Offline Email Notifications (`mailer.php`):** Integrated PHPMailer with Brevo SMTP (`smtp-relay.brevo.com`) to send HTML email alerts with deep links (`APP_BASE_URL`) when a recipient is offline for more than 2 minutes, enforced with a 15-minute notification cooldown (`last_notified_at`) per thread.
+- **User Online Activity Tracking:** Added automatic `last_active_at` timestamp updates across `chat.php`, `hives_hub.php`, `room_details.php`, and `my_listings.php` to accurately detect online vs. offline users.
+- **Keeper Listing Photo Management (`my_listings.php` & `r2_storage.php`):** Added multi-photo uploading (`uploadToR2()`), permanent object deletion (`deleteFromR2()`), and primary cover photo selection inside the listing edit panel.
+- **Secrets Configuration Template (`config_secrets.example.php`):** Added a safe placeholder template documenting required constants for Cloudflare R2, Google Gemini AI, and Brevo SMTP credentials.
+
+### Fixed
+- **Timezone Synchronization (`db_connect.php`):** Configured `date_default_timezone_set('Asia/Manila')` so PHP offline-threshold checks align with MySQL `NOW()` timestamps.
+- **Chat Thread Authorization Query (`chat.php`):** Fixed SQL column comma formatting in `getAuthorizedThread()` when joining recipient email and `last_active_at` metadata.
 
 ## [v0.2.0] - 2026-11-30
 ### Added

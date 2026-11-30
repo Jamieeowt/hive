@@ -1,5 +1,6 @@
 {
     "require": {
-        "aws/aws-sdk-php": "*"
+        "aws/aws-sdk-php": "*",
+        "phpmailer/phpmailer": "^7.2"
     }
 }

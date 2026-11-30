@@ -13,10 +13,10 @@ $user_id    = (int) $_SESSION['user_id'];
 $user_code  = (int) $_SESSION['user_code'];
 $listing_id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
-if ($listing_id <= 0) {
-    header("Location: hives_hub.php");
-    exit();
-}
+$act_stmt = $conn->prepare("UPDATE user SET last_active_at = NOW() WHERE user_id = ?");
+$act_stmt->bind_param("i", $user_id);
+$act_stmt->execute();
+$act_stmt->close();
 
 // Fetch live verification status
 $v_stmt = $conn->prepare("SELECT is_id_verified FROM user WHERE user_id = ?");

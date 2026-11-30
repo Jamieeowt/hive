@@ -4,6 +4,13 @@ require_once 'db_connect.php';
 require_once 'r2_storage.php';
 
 $is_logged_in = isset($_SESSION['user_id']);
+if ($is_logged_in) {
+    $act_uid = (int) $_SESSION['user_id'];
+    $act_stmt = $conn->prepare("UPDATE user SET last_active_at = NOW() WHERE user_id = ?");
+    $act_stmt->bind_param("i", $act_uid);
+    $act_stmt->execute();
+    $act_stmt->close();
+}
 
 // 1. FETCH FILTER OPTIONS FROM DATABASE
 $properties = $conn->query("SELECT property_id, name FROM property ORDER BY name ASC")->fetch_all(MYSQLI_ASSOC);
