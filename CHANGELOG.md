@@ -7,6 +7,20 @@ All notable features, fixes, and architectural updates for **Hive** are document
 
 ---
 
+## [0.3.1] - 2026-11-30
+
+### Added
+- **BuzzBot Clickable Room Recommendations (`chatbot_widget.php`):** Added a strictly whitelisted Markdown link parser (`formatBotText()`) and `.buzzbot-link` styling to safely render internal `[View Room](room_details.php?id=...)` and `[Hives Hub](hives_hub.php)` links directly inside chat responses.
+- **Standardized Property Location Whitelist (`post_listing.php`):** Replaced free-text property and address inputs with a grouped dropdown restricted to 5 condominiums (`El Pueblo Condominium`, `Teresa Condominium`, `Silk Residences`, `Covent Garden`, `Maui Oasis`) and 2 streets (`Teresa Street`, `Pureza Street`), with automatic address preview and auto-assigned housing type (`1 = Apartment`, `2 = Condominium`).
+- **Database `ENUM` Location Constraint (`property`):** Converted `property.name` from `VARCHAR(100)` to a strict 7-value `ENUM` matching the standardized Sta. Mesa locations.
+
+### Changed
+- **BuzzBot Catalog Query Alignment (`chatbot_api.php`):** Updated the live listing SQL query to join `property` (`p.name`, `p.address`) and `housing_type` (`ht.housing_name`) via `LEFT JOIN`, matched schema column names (`l.no_tenant`, `l.purpose`, `l.furnish`, `l.assoc_dues`, utility inclusion flags), filtered for active verified Keepers (`u.account_status = 'Active'`), and prioritized featured listings.
+- **Property Deduplication & Form Hardening (`post_listing.php`):** Updated listing submission to reuse existing `(name, type_id)` records in `property` instead of inserting duplicate rows, added server-side whitelist validation for `purpose` and `furnish` ENUMs, cast dynamic HTML attribute IDs with `(int)`, and preserved form state on validation errors.
+
+### Fixed
+- **BuzzBot JSON Parse & Silent SQL Failure (`chatbot_api.php`):** Resolved column mismatch errors (`p.property_name`, `l.housing_type`, `l.available_slots`) that triggered HTML PHP notices and `JSON.parse` errors in the chat widget, wrapping the catalog query in a `try / catch (Throwable $e)` block to guarantee valid JSON responses.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added

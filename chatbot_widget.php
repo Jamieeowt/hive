@@ -53,11 +53,10 @@ $buzzbot_csrf_token = $_SESSION['buzzbot_csrf_token'];
                     Hi there! I'm <strong>BuzzBot</strong> 🐝 — your HIVE assistant!<br><br>
                     I can help you with:
                     <ul style="margin:6px 0 0; padding-left:18px;">
+                        <li>Room recommendations by budget or area</li>
                         <li>How to browse &amp; filter listings</li>
                         <li>Account registration &amp; verification</li>
-                        <li>How reviews and reporting work</li>
-                        <li>Messaging keepers</li>
-                        <li>And more!</li>
+                        <li>How reviews, reporting &amp; chat work</li>
                     </ul>
                     What can I help you with today?
                 </div>
@@ -185,6 +184,15 @@ $buzzbot_csrf_token = $_SESSION['buzzbot_csrf_token'];
         color: #1f2937;
         border: 1px solid #e5e7eb;
         border-bottom-left-radius: 4px;
+    }
+
+    .buzzbot-link {
+        color: #d97706;
+        font-weight: 600;
+        text-decoration: underline;
+    }
+    .buzzbot-link:hover {
+        color: #b45309;
     }
 
     /* Typing indicator */
@@ -419,6 +427,12 @@ $buzzbot_csrf_token = $_SESSION['buzzbot_csrf_token'];
 
     function formatBotText(text) {
         var safe = escapeHtml(text);
+
+        // Safe internal Markdown links: [Label](room_details.php?id=123) or [Label](hives_hub.php)
+        safe = safe.replace(
+            /\[([^\]]+)\]\(((?:room_details\.php\?id=\d+|hives_hub\.php))\)/g,
+            '<a href="$2" class="buzzbot-link">$1</a>'
+        );
 
         // Bold: **text**
         safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
