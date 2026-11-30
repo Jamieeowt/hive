@@ -12,17 +12,34 @@ if ($is_logged_in) {
     $act_stmt->close();
 }
 
+// Standardized Property Locations (5 Condos + 2 Streets) — synced with post_listing.php & DB ENUM
+$allowed_condos = [
+    'El Pueblo Condominium',
+    'Futura Centro',
+    'Silk Residences',
+    'Covent Garden',
+    'Maui Oasis',
+];
+
+$allowed_streets = [
+    'Anonas Street',
+    'Teresa Street',
+];
+
+$allowed_locations = array_merge($allowed_condos, $allowed_streets);
+
 // 1. FETCH FILTER OPTIONS FROM DATABASE
-$properties = $conn->query("SELECT property_id, name FROM property ORDER BY name ASC")->fetch_all(MYSQLI_ASSOC);
-$housing_types = $conn->query("SELECT type_id, housing_name FROM housing_type ORDER BY housing_name ASC")->fetch_all(MYSQLI_ASSOC);
+$housing_types   = $conn->query("SELECT type_id, housing_name FROM housing_type ORDER BY housing_name ASC")->fetch_all(MYSQLI_ASSOC);
 $inclusions_list = $conn->query("SELECT inclusion_id, inclusion_name FROM inclusion ORDER BY inclusion_name ASC")->fetch_all(MYSQLI_ASSOC);
-$rules_list = $conn->query("SELECT rule_id, rule_name FROM house_rule ORDER BY rule_name ASC")->fetch_all(MYSQLI_ASSOC);
+$rules_list      = $conn->query("SELECT rule_id, rule_name FROM house_rule ORDER BY rule_name ASC")->fetch_all(MYSQLI_ASSOC);
 
 // 2. CAPTURE FILTER INPUTS ($_GET)
-$property_id   = isset($_GET['property_id']) && $_GET['property_id'] !== '' ? (int) $_GET['property_id'] : null;
+$property_name = isset($_GET['property_name']) && in_array(trim($_GET['property_name']), $allowed_locations, true)
+    ? trim($_GET['property_name'])
+    : null;
 $type_id       = isset($_GET['type_id']) && $_GET['type_id'] !== '' ? (int) $_GET['type_id'] : null;
-$purpose       = isset($_GET['purpose']) && in_array($_GET['purpose'], ['Lessor', 'Sharer']) ? $_GET['purpose'] : null;
-$furnish       = isset($_GET['furnish']) && in_array($_GET['furnish'], ['Unfurnished', 'Semi-furnished', 'Furnished']) ? $_GET['furnish'] : null;
+$purpose       = isset($_GET['purpose']) && in_array($_GET['purpose'], ['Lessor', 'Sharer'], true) ? $_GET['purpose'] : null;
+$furnish       = isset($_GET['furnish']) && in_array($_GET['furnish'], ['Unfurnished', 'Semi-furnished', 'Furnished'], true) ? $_GET['furnish'] : null;
 $min_price     = isset($_GET['min_price']) && $_GET['min_price'] !== '' ? (float) $_GET['min_price'] : null;
 $max_price     = isset($_GET['max_price']) && $_GET['max_price'] !== '' ? (float) $_GET['max_price'] : null;
 $min_rating    = isset($_GET['min_rating']) && $_GET['min_rating'] !== '' ? (float) $_GET['min_rating'] : null;
@@ -50,8 +67,8 @@ $sql = "
         u.first_name AS keeper_first_name,
         u.is_id_verified,
         (SELECT lp.image_url FROM listing_photo lp WHERE lp.listing_id = l.listing_id ORDER BY lp.is_primary DESC, lp.photo_id ASC LIMIT 1) AS primary_photo,
-        COALESCE(AVG(r.rating), 0) AS avg_rating,
-        COUNT(DISTINCT r.review_id) AS review_count
+        COALESCE(AVG(CASE WHEN r.verification_status = 'Verified' THEN r.rating END), 0) AS avg_rating,
+        COUNT(DISTINCT CASE WHEN r.verification_status = 'Verified' THEN r.review_id END) AS review_count
     FROM listing l
     JOIN property p ON l.property_id = p.property_id
     JOIN housing_type ht ON p.type_id = ht.type_id
@@ -64,10 +81,10 @@ $sql = "
 $params = [];
 $types  = "";
 
-if ($property_id !== null) {
-    $sql .= " AND l.property_id = ?";
-    $params[] = $property_id;
-    $types .= "i";
+if ($property_name !== null) {
+    $sql .= " AND p.name = ?";
+    $params[] = $property_name;
+    $types .= "s";
 }
 if ($type_id !== null) {
     $sql .= " AND p.type_id = ?";
@@ -188,10 +205,10 @@ $stmt->close();
         <a href="hives_hub.php" style="text-decoration:none; color:#d97706; font-weight:bold;">Hives Hub</a>
 
         <?php if ($is_logged_in): ?>
-            <?php if ($_SESSION['user_code'] == 1): ?>
+            <?php if ((int)$_SESSION['user_code'] === 1): ?>
                 <!-- Seeker Links -->
                 <a href="beestie.php" style="text-decoration:none; color:#374151;">Find a Beestie!</a>
-            <?php elseif ($_SESSION['user_code'] == 2): ?>
+            <?php elseif ((int)$_SESSION['user_code'] === 2): ?>
                 <!-- Keeper Links -->
                 <a href="post_listing.php" style="text-decoration:none; color:#374151;">+ Post a Room</a>
                 <a href="my_listings.php" style="text-decoration:none; color:#374151;">My Listings</a>
@@ -219,21 +236,31 @@ $stmt->close();
     <aside class="sidebar">
         <h3 style="margin-top:0;">Filter Hives</h3>
         <form method="GET" action="hives_hub.php">
-            <label>Building / Property</label>
-            <select name="property_id">
-                <option value="">All Properties</option>
-                <?php foreach ($properties as $prop): ?>
-                    <option value="<?= $prop['property_id'] ?>" <?= ($property_id === (int)$prop['property_id']) ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($prop['name']) ?>
-                    </option>
-                <?php endforeach; ?>
+            <label>Building / Street Location</label>
+            <select name="property_name">
+                <option value="">All Locations</option>
+                <optgroup label="Condominiums">
+                    <?php foreach ($allowed_condos as $condo): ?>
+                        <option value="<?= htmlspecialchars($condo) ?>" <?= ($property_name === $condo) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($condo) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </optgroup>
+                <optgroup label="Streets">
+                    <?php foreach ($allowed_streets as $street): ?>
+                        <option value="<?= htmlspecialchars($street) ?>" <?= ($property_name === $street) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($street) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </optgroup>
             </select>
 
             <label>Housing Type</label>
             <select name="type_id">
                 <option value="">All Types</option>
                 <?php foreach ($housing_types as $ht): ?>
-                    <option value="<?= $ht['type_id'] ?>" <?= ($type_id === (int)$ht['type_id']) ? 'selected' : '' ?>>
+                    <?php $ht_id = (int) $ht['type_id']; ?>
+                    <option value="<?= $ht_id ?>" <?= ($type_id === $ht_id) ? 'selected' : '' ?>>
                         <?= htmlspecialchars($ht['housing_name']) ?>
                     </option>
                 <?php endforeach; ?>
@@ -270,9 +297,10 @@ $stmt->close();
             <label>Inclusions</label>
             <div class="checkbox-group">
                 <?php foreach ($inclusions_list as $inc): ?>
+                    <?php $inc_id = (int) $inc['inclusion_id']; ?>
                     <label>
-                        <input type="checkbox" name="inclusions[]" value="<?= $inc['inclusion_id'] ?>"
-                            <?= in_array((int)$inc['inclusion_id'], $selected_inc) ? 'checked' : '' ?>>
+                        <input type="checkbox" name="inclusions[]" value="<?= $inc_id ?>"
+                            <?= in_array($inc_id, $selected_inc, true) ? 'checked' : '' ?>>
                         <?= htmlspecialchars($inc['inclusion_name']) ?>
                     </label>
                 <?php endforeach; ?>
@@ -281,9 +309,10 @@ $stmt->close();
             <label>House Rules</label>
             <div class="checkbox-group">
                 <?php foreach ($rules_list as $rule): ?>
+                    <?php $rule_id = (int) $rule['rule_id']; ?>
                     <label>
-                        <input type="checkbox" name="rules[]" value="<?= $rule['rule_id'] ?>"
-                            <?= in_array((int)$rule['rule_id'], $selected_rule) ? 'checked' : '' ?>>
+                        <input type="checkbox" name="rules[]" value="<?= $rule_id ?>"
+                            <?= in_array($rule_id, $selected_rule, true) ? 'checked' : '' ?>>
                         <?= htmlspecialchars($rule['rule_name']) ?>
                     </label>
                 <?php endforeach; ?>
@@ -331,7 +360,7 @@ $stmt->close();
 
                             <div style="margin-top:12px;">
                                 <?php if ($is_logged_in): ?>
-                                    <a href="room_details.php?id=<?= $row['listing_id'] ?>" class="btn" style="width:100%; box-sizing:border-box;">View Room Details</a>
+                                    <a href="room_details.php?id=<?= (int)$row['listing_id'] ?>" class="btn" style="width:100%; box-sizing:border-box;">View Room Details</a>
                                 <?php else: ?>
                                     <a href="login.php" class="btn btn-secondary" style="width:100%; box-sizing:border-box;">Log in to View Details</a>
                                 <?php endif; ?>

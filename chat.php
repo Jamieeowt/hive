@@ -4,6 +4,7 @@ require_once 'db_connect.php';
 require_once 'r2_storage.php';
 require_once 'config_secrets.php';
 require_once 'mailer.php';
+
 // 1. Enforce login
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
@@ -27,7 +28,22 @@ $v_stmt->close();
 
 $is_verified_user = ($u_row && ((int)$u_row['is_id_verified'] === 1 || $user_code === 3));
 
-// Helper: Verify user belongs to thread and return thread metadata
+// Preset Beestie avatars (matches `beestie.php`)
+function getChatBeestieAvatar(string $avatar_id): array {
+    $presets = [
+        'bee_classic' => ['bg' => '#FEF3C7', 'accent' => '#D97706', 'emoji' => '🐝'],
+        'iskolar'     => ['bg' => '#FEE2E2', 'accent' => '#991B1B', 'emoji' => '🎓'],
+        'night_owl'   => ['bg' => '#E0E7FF', 'accent' => '#3730A3', 'emoji' => '🦉'],
+        'early_bird'  => ['bg' => '#D1FAE5', 'accent' => '#065F46', 'emoji' => '🐥'],
+        'coffee_fuel' => ['bg' => '#FFEDD5', 'accent' => '#9A3412', 'emoji' => '☕'],
+        'bookworm'    => ['bg' => '#FCE7F3', 'accent' => '#9D174D', 'emoji' => '📚'],
+        'chill_cat'   => ['bg' => '#F3E8FF', 'accent' => '#6B21A8', 'emoji' => '🐱'],
+        'sunflower'   => ['bg' => '#ECFCCB', 'accent' => '#3F6212', 'emoji' => '🌻'],
+    ];
+    return $presets[$avatar_id] ?? $presets['bee_classic'];
+}
+
+// Helper: Verify user belongs to thread and return thread metadata (supports both Listing & Beestie threads)
 function getAuthorizedThread(mysqli $conn, int $thread_id, int $user_id): ?array {
     $stmt = $conn->prepare("
         SELECT 
@@ -44,19 +60,23 @@ function getAuthorizedThread(mysqli $conn, int $thread_id, int $user_id): ?array
             s.first_name AS seeker_first_name,
             s.last_name AS seeker_last_name,
             s.is_id_verified AS seeker_verified,
+            srp.avatar_id AS seeker_avatar,
             k.first_name AS keeper_first_name,
             k.last_name AS keeper_last_name,
             k.is_id_verified AS keeper_verified,
+            krp.avatar_id AS keeper_avatar,
             ct.last_notified_at,
             s.email AS seeker_email,
             s.last_active_at AS seeker_last_active,
             k.email AS keeper_email,
             k.last_active_at AS keeper_last_active
         FROM chat_thread ct
-        JOIN listing l ON ct.listing_id = l.listing_id
-        JOIN property p ON l.property_id = p.property_id
+        LEFT JOIN listing l ON ct.listing_id = l.listing_id
+        LEFT JOIN property p ON l.property_id = p.property_id
         JOIN user s ON ct.seeker_id = s.user_id
         JOIN user k ON ct.keeper_id = k.user_id
+        LEFT JOIN roommate_profile srp ON s.user_id = srp.user_id
+        LEFT JOIN roommate_profile krp ON k.user_id = krp.user_id
         WHERE ct.thread_id = ?
           AND (ct.seeker_id = ? OR ct.keeper_id = ?)
     ");
@@ -102,7 +122,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === 'poll') {
     $new_msgs = $m_stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $m_stmt->close();
 
-    // Also return latest read status of user's own messages so "Seen" updates live
+    // Return latest read status of user's own messages so "Seen" updates live
     $seen_stmt = $conn->prepare("
         SELECT MAX(message_id) AS last_seen_id
         FROM chat_message
@@ -188,7 +208,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             if ($ins->execute()) {
                 $new_id = (int) $ins->insert_id;
                 $ins->close();
-                
+
                 // Check if recipient is offline (> 2 mins inactive) and thread hasn't notified in last 15 mins
                 $sender_is_seeker  = ((int)$thread['seeker_id'] === $user_id);
                 $recipient_email   = $sender_is_seeker ? $thread['keeper_email'] : $thread['seeker_email'];
@@ -200,8 +220,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     : ($thread['keeper_first_name'] . ' ' . $thread['keeper_last_name']);
                 $recipient_active  = $sender_is_seeker ? $thread['keeper_last_active'] : $thread['seeker_last_active'];
                 $last_notified     = $thread['last_notified_at'];
+                $email_subject_ctx = !empty($thread['listing_id'])
+                    ? (string)$thread['listing_title']
+                    : 'Beestie Roommate Match';
 
-                $is_offline = ($recipient_active === null) || (strtotime($recipient_active) < (time() - 120));
+                $is_offline  = ($recipient_active === null) || (strtotime($recipient_active) < (time() - 120));
                 $cooldown_ok = ($last_notified === null) || (strtotime($last_notified) < (time() - 900));
 
                 if ($is_offline && $cooldown_ok && !empty($recipient_email)) {
@@ -209,7 +232,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                         $recipient_email,
                         $recipient_name,
                         $sender_name,
-                        $thread['listing_title'],
+                        $email_subject_ctx,
                         $message_text,
                         $thread_id
                     )) {
@@ -219,6 +242,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                         $upd_n->close();
                     }
                 }
+
                 if ($is_ajax) {
                     header('Content-Type: application/json; charset=utf-8');
                     echo json_encode([
@@ -266,16 +290,20 @@ $t_stmt = $conn->prepare("
         (SELECT lp.image_url FROM listing_photo lp WHERE lp.listing_id = l.listing_id ORDER BY lp.is_primary DESC, lp.photo_id ASC LIMIT 1) AS cover_photo,
         s.first_name AS seeker_first_name,
         s.last_name AS seeker_last_name,
+        srp.avatar_id AS seeker_avatar,
         k.first_name AS keeper_first_name,
         k.last_name AS keeper_last_name,
+        krp.avatar_id AS keeper_avatar,
         (SELECT cm.message_text FROM chat_message cm WHERE cm.thread_id = ct.thread_id ORDER BY cm.message_id DESC LIMIT 1) AS last_message,
         (SELECT cm.sent_at FROM chat_message cm WHERE cm.thread_id = ct.thread_id ORDER BY cm.message_id DESC LIMIT 1) AS last_message_at,
         (SELECT COUNT(*) FROM chat_message cm WHERE cm.thread_id = ct.thread_id AND cm.sender_id != ? AND cm.is_read = 0) AS unread_count
     FROM chat_thread ct
-    JOIN listing l ON ct.listing_id = l.listing_id
-    JOIN property p ON l.property_id = p.property_id
+    LEFT JOIN listing l ON ct.listing_id = l.listing_id
+    LEFT JOIN property p ON l.property_id = p.property_id
     JOIN user s ON ct.seeker_id = s.user_id
     JOIN user k ON ct.keeper_id = k.user_id
+    LEFT JOIN roommate_profile srp ON s.user_id = srp.user_id
+    LEFT JOIN roommate_profile krp ON k.user_id = krp.user_id
     WHERE ct.seeker_id = ? OR ct.keeper_id = ?
     ORDER BY COALESCE(last_message_at, ct.created_at) DESC
 ");
@@ -357,11 +385,13 @@ if ($active_thread_id > 0) {
         .thread-item:hover { background: #f3f4f6; }
         .thread-item.active { background: #fffbeb; border-left: 4px solid #f59e0b; }
         .thread-thumb { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: #e5e7eb; flex-shrink: 0; }
+        .beestie-thumb { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
         .thread-meta { flex: 1; min-width: 0; }
         .thread-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
         .thread-name { font-weight: bold; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .thread-time { font-size: 11px; color: #9ca3af; flex-shrink: 0; }
         .thread-listing { font-size: 12px; color: #d97706; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+        .thread-listing.beestie-tag { color: #3730a3; }
         .thread-preview { font-size: 12.5px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
         .unread-pill { background: #f59e0b; color: #fff; font-size: 11px; font-weight: bold; padding: 2px 7px; border-radius: 999px; flex-shrink: 0; }
 
@@ -370,6 +400,7 @@ if ($active_thread_id > 0) {
         .chat-header { padding: 12px 18px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; }
         .chat-partner { display: flex; align-items: center; gap: 12px; min-width: 0; }
         .chat-partner img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: #e5e7eb; }
+        .chat-partner .beestie-header-avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 21px; flex-shrink: 0; }
         .badge-verified { background: #d1fae5; color: #065f46; font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: bold; margin-left: 6px; }
         .btn-listing-link { padding: 7px 12px; background: #f3f4f6; color: #1f2937; text-decoration: none; border-radius: 6px; font-size: 12.5px; font-weight: bold; white-space: nowrap; border: 1px solid #d1d5db; }
         .btn-listing-link:hover { background: #e5e7eb; }
@@ -445,7 +476,7 @@ if ($active_thread_id > 0) {
                     <div style="padding: 24px 16px; text-align: center; color: #6b7280; font-size: 13.5px;">
                         No conversations yet.<br>
                         <?php if ($user_code === 1): ?>
-                            Browse <a href="hives_hub.php" style="color:#d97706; font-weight:bold;">Hives Hub</a> and click <em>Inquire / Message Keeper</em> on any room to start chatting.
+                            Browse <a href="hives_hub.php" style="color:#d97706; font-weight:bold;">Hives Hub</a> to message a Keeper, or find a roommate in <a href="beestie.php" style="color:#d97706; font-weight:bold;">Beestie Finder</a>.
                         <?php else: ?>
                             Inquiries from verified PUP Seekers on your listings will appear here.
                         <?php endif; ?>
@@ -453,26 +484,43 @@ if ($active_thread_id > 0) {
                 <?php else: ?>
                     <?php foreach ($threads as $t): ?>
                         <?php
+                            $is_beestie     = empty($t['listing_id']);
                             $is_seeker_side = ((int)$t['seeker_id'] === $user_id);
                             $other_name     = $is_seeker_side
                                 ? ($t['keeper_first_name'] . ' ' . $t['keeper_last_name'])
                                 : ($t['seeker_first_name'] . ' ' . $t['seeker_last_name']);
-                            $other_role     = $is_seeker_side ? 'Keeper' : 'Seeker';
-
-                            $signed_thumb = !empty($t['cover_photo']) ? getR2SignedUrl($t['cover_photo'], '+60 minutes') : null;
-                            $thumb_src    = !empty($signed_thumb) ? $signed_thumb : 'https://via.placeholder.com/96x96?text=Hive';
+                            $other_role     = $is_beestie ? 'Beestie' : ($is_seeker_side ? 'Keeper' : 'Seeker');
 
                             $is_active = ((int)$t['thread_id'] === $active_thread_id);
                             $stamp     = $t['last_message_at'] ? date('M j', strtotime($t['last_message_at'])) : date('M j', strtotime($t['created_at']));
                         ?>
                         <a href="chat.php?thread_id=<?= (int)$t['thread_id'] ?>" class="thread-item <?= $is_active ? 'active' : '' ?>">
-                            <img src="<?= htmlspecialchars($thumb_src) ?>" alt="Listing" class="thread-thumb">
+                            <?php if ($is_beestie): ?>
+                                <?php
+                                    $other_avatar_key = $is_seeker_side ? ($t['keeper_avatar'] ?? 'bee_classic') : ($t['seeker_avatar'] ?? 'bee_classic');
+                                    $av = getChatBeestieAvatar($other_avatar_key);
+                                ?>
+                                <div class="beestie-thumb" style="background:<?= htmlspecialchars($av['bg']) ?>; border:2px solid <?= htmlspecialchars($av['accent']) ?>;">
+                                    <?= $av['emoji'] ?>
+                                </div>
+                            <?php else: ?>
+                                <?php
+                                    $signed_thumb = !empty($t['cover_photo']) ? getR2SignedUrl($t['cover_photo'], '+60 minutes') : null;
+                                    $thumb_src    = !empty($signed_thumb) ? $signed_thumb : 'https://via.placeholder.com/96x96?text=Hive';
+                                ?>
+                                <img src="<?= htmlspecialchars($thumb_src) ?>" alt="Listing" class="thread-thumb">
+                            <?php endif; ?>
+
                             <div class="thread-meta">
                                 <div class="thread-top">
                                     <span class="thread-name"><?= htmlspecialchars($other_name) ?> <span style="font-weight:normal; font-size:11px; color:#6b7280;">(<?= $other_role ?>)</span></span>
                                     <span class="thread-time"><?= $stamp ?></span>
                                 </div>
-                                <div class="thread-listing"><?= htmlspecialchars($t['listing_title']) ?></div>
+                                <?php if ($is_beestie): ?>
+                                    <div class="thread-listing beestie-tag">🐝 Beestie Roommate Match</div>
+                                <?php else: ?>
+                                    <div class="thread-listing"><?= htmlspecialchars($t['listing_title']) ?></div>
+                                <?php endif; ?>
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                                     <div class="thread-preview">
                                         <?= $t['last_message'] !== null ? htmlspecialchars($t['last_message']) : '<em>No messages yet — say hi!</em>' ?>
@@ -494,45 +542,80 @@ if ($active_thread_id > 0) {
                 <div class="empty-state">
                     <h3 style="margin:0 0 6px; color:#1f2937;">Select a Conversation</h3>
                     <p style="margin:0; font-size:14px; max-width:360px;">
-                        Choose an existing inquiry thread on the left, or explore rooms in Hives Hub to message a Keeper.
+                        Choose an existing thread on the left, explore rooms in Hives Hub, or connect with a roommate in Beestie Finder.
                     </p>
                     <a href="hives_hub.php" class="btn-hub">Browse Hives Hub</a>
                 </div>
             <?php else: ?>
                 <?php
-                    $is_seeker_side = ((int)$active_thread['seeker_id'] === $user_id);
-                    $partner_name   = $is_seeker_side
+                    $is_beestie_active = empty($active_thread['listing_id']);
+                    $is_seeker_side    = ((int)$active_thread['seeker_id'] === $user_id);
+                    $partner_name      = $is_seeker_side
                         ? ($active_thread['keeper_first_name'] . ' ' . $active_thread['keeper_last_name'])
                         : ($active_thread['seeker_first_name'] . ' ' . $active_thread['seeker_last_name']);
-                    $partner_role     = $is_seeker_side ? 'Keeper' : 'PUP Seeker';
-                    $partner_verified = $is_seeker_side ? (int)$active_thread['keeper_verified'] : (int)$active_thread['seeker_verified'];
-
-                    $signed_header = !empty($active_thread['cover_photo']) ? getR2SignedUrl($active_thread['cover_photo'], '+60 minutes') : null;
-                    $header_img    = !empty($signed_header) ? $signed_header : 'https://via.placeholder.com/88x88?text=Hive';
+                    $partner_role      = $is_beestie_active ? 'Beestie • PUP Seeker' : ($is_seeker_side ? 'Keeper' : 'PUP Seeker');
+                    $partner_verified  = $is_seeker_side ? (int)$active_thread['keeper_verified'] : (int)$active_thread['seeker_verified'];
                 ?>
                 <div class="chat-header">
                     <div class="chat-partner">
-                        <img src="<?= htmlspecialchars($header_img) ?>" alt="Listing">
-                        <div style="min-width:0;">
-                            <div style="font-weight:bold; font-size:15px;">
-                                <?= htmlspecialchars($partner_name) ?>
-                                <span style="font-weight:normal; font-size:12px; color:#6b7280;">• <?= $partner_role ?></span>
-                                <?php if ($partner_verified): ?>
-                                    <span class="badge-verified">✓ Verified</span>
-                                <?php endif; ?>
+                        <?php if ($is_beestie_active): ?>
+                            <?php
+                                $partner_avatar_key = $is_seeker_side
+                                    ? ($active_thread['keeper_avatar'] ?? 'bee_classic')
+                                    : ($active_thread['seeker_avatar'] ?? 'bee_classic');
+                                $pav = getChatBeestieAvatar($partner_avatar_key);
+                            ?>
+                            <div class="beestie-header-avatar" style="background:<?= htmlspecialchars($pav['bg']) ?>; border:2px solid <?= htmlspecialchars($pav['accent']) ?>;">
+                                <?= $pav['emoji'] ?>
                             </div>
-                            <div style="font-size:12.5px; color:#4b5563; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                                Inquiry for: <strong><?= htmlspecialchars($active_thread['listing_title']) ?></strong> (₱<?= number_format((float)$active_thread['monthly_rent'], 2) ?>/mo)
+                            <div style="min-width:0;">
+                                <div style="font-weight:bold; font-size:15px;">
+                                    <?= htmlspecialchars($partner_name) ?>
+                                    <span style="font-weight:normal; font-size:12px; color:#6b7280;">• <?= $partner_role ?></span>
+                                    <?php if ($partner_verified): ?>
+                                        <span class="badge-verified">✓ Verified</span>
+                                    <?php endif; ?>
+                                </div>
+                                <div style="font-size:12.5px; color:#3730a3; font-weight:bold;">
+                                    🐝 Beestie Roommate Match
+                                </div>
                             </div>
-                        </div>
+                        <?php else: ?>
+                            <?php
+                                $signed_header = !empty($active_thread['cover_photo']) ? getR2SignedUrl($active_thread['cover_photo'], '+60 minutes') : null;
+                                $header_img    = !empty($signed_header) ? $signed_header : 'https://via.placeholder.com/88x88?text=Hive';
+                            ?>
+                            <img src="<?= htmlspecialchars($header_img) ?>" alt="Listing">
+                            <div style="min-width:0;">
+                                <div style="font-weight:bold; font-size:15px;">
+                                    <?= htmlspecialchars($partner_name) ?>
+                                    <span style="font-weight:normal; font-size:12px; color:#6b7280;">• <?= $partner_role ?></span>
+                                    <?php if ($partner_verified): ?>
+                                        <span class="badge-verified">✓ Verified</span>
+                                    <?php endif; ?>
+                                </div>
+                                <div style="font-size:12.5px; color:#4b5563; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                    Inquiry for: <strong><?= htmlspecialchars($active_thread['listing_title']) ?></strong> (₱<?= number_format((float)$active_thread['monthly_rent'], 2) ?>/mo)
+                                </div>
+                            </div>
+                        <?php endif; ?>
                     </div>
-                    <a href="room_details.php?id=<?= (int)$active_thread['listing_id'] ?>" class="btn-listing-link">View Room →</a>
+
+                    <?php if ($is_beestie_active): ?>
+                        <a href="beestie.php" class="btn-listing-link">Beestie Finder →</a>
+                    <?php else: ?>
+                        <a href="room_details.php?id=<?= (int)$active_thread['listing_id'] ?>" class="btn-listing-link">View Room →</a>
+                    <?php endif; ?>
                 </div>
 
                 <div class="messages-feed" id="messagesFeed">
                     <?php if (empty($active_messages)): ?>
                         <div id="noMessagesPlaceholder" style="text-align:center; color:#6b7280; font-size:13.5px; margin:auto;">
-                            Start the conversation about <strong><?= htmlspecialchars($active_thread['listing_title']) ?></strong>! Ask about room availability, viewing schedules, or house rules.
+                            <?php if ($is_beestie_active): ?>
+                                Say hello to <strong><?= htmlspecialchars($partner_name) ?></strong>! Discuss your preferred listing, budget share, and room-hunting plans.
+                            <?php else: ?>
+                                Start the conversation about <strong><?= htmlspecialchars($active_thread['listing_title']) ?></strong>! Ask about room availability, viewing schedules, or house rules.
+                            <?php endif; ?>
                         </div>
                     <?php else: ?>
                         <?php foreach ($active_messages as $msg): ?>
@@ -620,7 +703,6 @@ if ($active_thread_id > 0) {
         scrollToBottom();
     }
 
-    // Send via AJAX (falls back to normal POST if fetch fails)
     if (form && input) {
         input.addEventListener('keydown', function(e) {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -664,7 +746,6 @@ if ($active_thread_id > 0) {
         });
     }
 
-    // Poll every 3 seconds for new replies and read receipts
     setInterval(async function() {
         try {
             var afterId = getLastMessageId();

@@ -146,7 +146,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <select name="sex" required>
             <option value="Female">Female</option>
             <option value="Male">Male</option>
-            <option value="Prefer not to say">Prefer not to say</option>
+            <option value="Prefer not to say">Non-binary/Other</option>
         </select>
 
         <label>Password</label>

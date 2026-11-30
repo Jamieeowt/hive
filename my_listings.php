@@ -14,8 +14,29 @@ $act_stmt = $conn->prepare("UPDATE user SET last_active_at = NOW() WHERE user_id
 $act_stmt->bind_param("i", $keeper_id);
 $act_stmt->execute();
 $act_stmt->close();
-$message   = "";
-$error     = "";
+
+$message = "";
+$error   = "";
+
+// Fetch housing types for auto-assigned UI display
+$housing_types = $conn->query("SELECT type_id, housing_name FROM housing_type ORDER BY type_id ASC")->fetch_all(MYSQLI_ASSOC);
+
+// Standardized Property Locations (5 Condos + 2 Streets) — synced with post_listing.php & DB ENUM
+// 1 = Apartment, 2 = Condominium
+$allowed_condos = [
+    'El Pueblo Condominium' => ['address' => 'Anonas St., Sta. Mesa, Manila',            'type_id' => 2],
+    'Futura Centro'         => ['address' => 'Anonas St., Sta. Mesa, Manila',            'type_id' => 2],
+    'Silk Residences'       => ['address' => 'Ramon Magsaysay Blvd., Sta. Mesa, Manila', 'type_id' => 2],
+    'Covent Garden'         => ['address' => 'Santol St., Sta. Mesa, Manila',            'type_id' => 2],
+    'Maui Oasis'            => ['address' => 'Anonas St., Sta. Mesa, Manila',            'type_id' => 2],
+];
+
+$allowed_streets = [
+    'Anonas Street' => ['address' => 'Sta. Mesa, Manila', 'type_id' => 1],
+    'Teresa Street' => ['address' => 'Sta. Mesa, Manila', 'type_id' => 1],
+];
+
+$allowed_locations = array_merge($allowed_condos, $allowed_streets);
 
 // 2. HANDLE POST ACTIONS (Quick Status Toggle, Edit Listing + Photo Upload, Photo Delete, Set Primary)
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -23,7 +44,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $listing_id = (int) ($_POST['listing_id'] ?? 0);
 
     // Verify ownership before making any changes
-    $own_stmt = $conn->prepare("SELECT status FROM listing WHERE listing_id = ? AND keeper_id = ?");
+    $own_stmt = $conn->prepare("SELECT status, property_id FROM listing WHERE listing_id = ? AND keeper_id = ?");
     $own_stmt->bind_param("ii", $listing_id, $keeper_id);
     $own_stmt->execute();
     $owned_listing = $own_stmt->get_result()->fetch_assoc();
@@ -53,8 +74,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
 
-        // ACTION B: Edit Listing Details & Upload Additional R2 Photos
+        // ACTION B: Edit Listing Details, Standardized Location & Upload Additional R2 Photos
         if ($action === 'edit_listing') {
+            $property_name        = trim($_POST['property_name'] ?? '');
+            $location_meta        = $allowed_locations[$property_name] ?? null;
+            $address              = $location_meta['address'] ?? '';
+            $type_id              = (int) ($location_meta['type_id'] ?? 0);
+
             $title                = trim($_POST['title'] ?? '');
             $purpose              = trim($_POST['purpose'] ?? 'Lessor');
             $furnish              = trim($_POST['furnish'] ?? 'Semi-furnished');
@@ -74,6 +100,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             if ($title === '' || $monthly_rent <= 0 || $no_tenant < 1) {
                 $error = "Title, Monthly Rent, and Max Tenants are required.";
+            } elseif (!array_key_exists($property_name, $allowed_locations) || $type_id <= 0) {
+                $error = "Please select a valid Condo or Street location from the dropdown.";
             } elseif (!in_array($purpose, $valid_purposes, true) || !in_array($furnish, $valid_furnish, true)) {
                 $error = "Invalid purpose or furnishing value.";
             } else {
@@ -118,8 +146,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $uploaded_keys = [];
 
                     try {
+                        // Resolve canonical `property_id` for the selected (name, type_id)
+                        $find_prop = $conn->prepare("
+                            SELECT property_id FROM property
+                            WHERE name = ? AND type_id = ?
+                            LIMIT 1
+                        ");
+                        $find_prop->bind_param("si", $property_name, $type_id);
+                        $find_prop->execute();
+                        $existing_prop = $find_prop->get_result()->fetch_assoc();
+                        $find_prop->close();
+
+                        if ($existing_prop) {
+                            $target_property_id = (int) $existing_prop['property_id'];
+                        } else {
+                            $stmt_prop = $conn->prepare("
+                                INSERT INTO property (type_id, name, address)
+                                VALUES (?, ?, ?)
+                            ");
+                            $stmt_prop->bind_param("iss", $type_id, $property_name, $address);
+                            $stmt_prop->execute();
+                            $target_property_id = (int) $conn->insert_id;
+                            $stmt_prop->close();
+                        }
+
                         $edit_stmt = $conn->prepare("
                             UPDATE listing SET
+                                property_id = ?,
                                 title = ?,
                                 purpose = ?,
                                 furnish = ?,
@@ -136,7 +189,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             WHERE listing_id = ? AND keeper_id = ?
                         ");
                         $edit_stmt->bind_param(
-                            "sssddiiiiiiisii",
+                            "isssddiiiiiiisii",
+                            $target_property_id,
                             $title, $purpose, $furnish,
                             $monthly_rent, $assoc_dues,
                             $advance_months, $deposit_months, $no_tenant,
@@ -361,6 +415,7 @@ if ($edit_id > 0) {
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
         label { display: block; font-size: 13px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; }
         input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
+        input[readonly], select:disabled { background: #f9fafb; color: #4b5563; cursor: not-allowed; }
         .checkbox-row { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px; }
         .checkbox-row label { font-weight: normal; display: flex; align-items: center; gap: 6px; margin: 0; }
 
@@ -405,6 +460,7 @@ if ($edit_id > 0) {
 
     <!-- EDIT FORM (Appears when ?edit=listing_id is clicked) -->
     <?php if ($editing_item): ?>
+        <?php $selected_prop_name = $_POST['property_name'] ?? $editing_item['property_name']; ?>
         <div class="edit-panel">
             <div style="display:flex; justify-content:space-between; align-items:center;">
                 <h3 style="margin:0;">Editing: <?= htmlspecialchars($editing_item['title']) ?></h3>
@@ -414,6 +470,50 @@ if ($edit_id > 0) {
             <form id="editListingForm" method="POST" action="my_listings.php?edit=<?= (int)$editing_item['listing_id'] ?>" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="edit_listing">
                 <input type="hidden" name="listing_id" value="<?= (int)$editing_item['listing_id'] ?>">
+
+                <div class="grid-2">
+                    <div>
+                        <label>Property / Street Location *</label>
+                        <select name="property_name" id="editPropertySelect" required onchange="syncEditLocationFields()">
+                            <option value="">-- Select Building or Street --</option>
+                            <optgroup label="Condominiums">
+                                <?php foreach ($allowed_condos as $locName => $locMeta): ?>
+                                    <option value="<?= htmlspecialchars($locName) ?>"
+                                            data-address="<?= htmlspecialchars($locMeta['address']) ?>"
+                                            data-type="<?= (int) $locMeta['type_id'] ?>"
+                                            <?= ($selected_prop_name === $locName) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($locName) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                            <optgroup label="Streets">
+                                <?php foreach ($allowed_streets as $locName => $locMeta): ?>
+                                    <option value="<?= htmlspecialchars($locName) ?>"
+                                            data-address="<?= htmlspecialchars($locMeta['address']) ?>"
+                                            data-type="<?= (int) $locMeta['type_id'] ?>"
+                                            <?= ($selected_prop_name === $locName) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($locName) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Housing Type (Auto-assigned)</label>
+                        <select id="editHousingTypeSelect" disabled>
+                            <option value="">-- Auto-filled from location --</option>
+                            <?php foreach ($housing_types as $ht): ?>
+                                <?php $ht_id = (int) $ht['type_id']; ?>
+                                <option value="<?= $ht_id ?>">
+                                    <?= htmlspecialchars($ht['housing_name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <label>Standardized Address</label>
+                <input type="text" id="editAddressPreview" readonly value="<?= htmlspecialchars($editing_item['property_address']) ?>">
 
                 <label>Listing Title *</label>
                 <input type="text" name="title" value="<?= htmlspecialchars($editing_item['title']) ?>" required>
@@ -556,14 +656,14 @@ if ($edit_id > 0) {
                 </div>
 
                 <div class="actions-col">
-                    <a href="room_details.php?id=<?= $row['listing_id'] ?>" class="btn-outline">View Public Page</a>
+                    <a href="room_details.php?id=<?= (int)$row['listing_id'] ?>" class="btn-outline">View Public Page</a>
 
                     <?php if ($row['status'] !== 'Taken Down'): ?>
-                        <a href="my_listings.php?edit=<?= $row['listing_id'] ?>" class="btn-outline">Edit Details & Photos</a>
+                        <a href="my_listings.php?edit=<?= (int)$row['listing_id'] ?>" class="btn-outline">Edit Details & Photos</a>
 
                         <form method="POST" style="margin:0;">
                             <input type="hidden" name="action" value="update_status">
-                            <input type="hidden" name="listing_id" value="<?= $row['listing_id'] ?>">
+                            <input type="hidden" name="listing_id" value="<?= (int)$row['listing_id'] ?>">
                             <select name="new_status" style="margin-bottom:6px;">
                                 <option value="Available" <?= $row['status'] === 'Available' ? 'selected' : '' ?>>Available</option>
                                 <option value="Occupied" <?= $row['status'] === 'Occupied' ? 'selected' : '' ?>>Occupied</option>
@@ -581,6 +681,20 @@ if ($edit_id > 0) {
         <?php endforeach; ?>
     <?php endif; ?>
 </div>
+
+<script>
+function syncEditLocationFields() {
+    const select = document.getElementById('editPropertySelect');
+    const preview = document.getElementById('editAddressPreview');
+    const housingSelect = document.getElementById('editHousingTypeSelect');
+    if (!select) return;
+
+    const selectedOption = select.options[select.selectedIndex];
+    preview.value = selectedOption ? (selectedOption.getAttribute('data-address') || '') : '';
+    housingSelect.value = selectedOption ? (selectedOption.getAttribute('data-type') || '') : '';
+}
+syncEditLocationFields();
+</script>
 
 <?php include 'chatbot_widget.php'; ?>
 </body>

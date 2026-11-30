@@ -31,15 +31,15 @@ $valid_type_ids = array_map(static fn($row) => (int) $row['type_id'], $housing_t
 // 1 = Apartment, 2 = Condominium
 $allowed_condos = [
     'El Pueblo Condominium' => ['address' => 'Anonas St., Sta. Mesa, Manila',            'type_id' => 2],
-    'Teresa Condominium'    => ['address' => '123 Teresa St., Sta. Mesa, Manila',        'type_id' => 2],
+    'Futura Centro'         => ['address' => 'Anonas St., Sta. Mesa, Manila',            'type_id' => 2],
     'Silk Residences'       => ['address' => 'Ramon Magsaysay Blvd., Sta. Mesa, Manila', 'type_id' => 2],
     'Covent Garden'         => ['address' => 'Santol St., Sta. Mesa, Manila',            'type_id' => 2],
     'Maui Oasis'            => ['address' => 'Anonas St., Sta. Mesa, Manila',            'type_id' => 2],
 ];
 
 $allowed_streets = [
-    'Teresa Street' => ['address' => 'Teresa St., Brgy. 630, Sta. Mesa, Manila', 'type_id' => 1],
-    'Pureza Street' => ['address' => 'Pureza St., Brgy. 628, Sta. Mesa, Manila', 'type_id' => 1],
+    'Anonas Street' => ['address' => 'Sta. Mesa, Manila', 'type_id' => 1],
+    'Teresa Street' => ['address' => 'Sta. Mesa, Manila', 'type_id' => 1],
 ];
 
 $allowed_locations = array_merge($allowed_condos, $allowed_streets);

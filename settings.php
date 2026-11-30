@@ -251,7 +251,7 @@ $signed_doc_url = !empty($user['id_document_url']) ? getR2SignedUrl($user['id_do
         <select name="sex">
             <option value="Female" <?= ($user['sex'] === 'Female') ? 'selected' : '' ?>>Female</option>
             <option value="Male" <?= ($user['sex'] === 'Male') ? 'selected' : '' ?>>Male</option>
-            <option value="Prefer not to say" <?= ($user['sex'] === 'Prefer not to say') ? 'selected' : '' ?>>Prefer not to say</option>
+            <option value="Prefer not to say" <?= ($user['sex'] === 'Prefer not to say') ? 'selected' : '' ?>>Non-binary/Other</option>
         </select>
 
         <button type="submit" class="btn">Save Changes</button>

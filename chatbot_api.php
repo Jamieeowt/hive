@@ -151,7 +151,7 @@ try {
           AND u.is_id_verified = 1
           AND u.account_status = 'Active'
         ORDER BY l.is_featured DESC, l.created_at DESC
-        LIMIT 25
+        LIMIT 5
     ");
     if ($stmt) {
         $stmt->execute();
