@@ -2,6 +2,7 @@
 session_start();
 require_once 'db_connect.php';
 require_once 'r2_storage.php';
+require_once 'beestie_access.php';
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");

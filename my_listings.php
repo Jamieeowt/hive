@@ -2,6 +2,7 @@
 session_start();
 require_once 'db_connect.php';
 require_once 'r2_storage.php';
+require_once 'beestie_access.php';
 
 // 1. Restrict access strictly to Keepers (user_code = 2)
 if (!isset($_SESSION['user_id']) || (int)$_SESSION['user_code'] !== 2) {
@@ -439,7 +440,7 @@ if ($edit_id > 0) {
     <div>
         <a href="hives_hub.php">Hives Hub</a>
         <a href="post_listing.php">+ Post New Listing</a>
-        <a href="chat.php">Messages</a>
+        <?php include 'chat_notifier.php'; ?>
         <a href="settings.php">Settings</a>
         <a href="logout.php">Log Out</a>
     </div>

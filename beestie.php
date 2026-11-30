@@ -1,25 +1,33 @@
 <?php
 session_start();
 require_once 'db_connect.php';
+require_once 'beestie_access.php';
 
-// 1. Restrict access strictly to Seekers (user_code = 1)
-if (!isset($_SESSION['user_id']) || (int)$_SESSION['user_code'] !== 1) {
+if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit();
 }
 
-$seeker_id = (int) $_SESSION['user_id'];
+$viewer_id   = (int) $_SESSION['user_id'];
+$viewer_code = (int) $_SESSION['user_code'];
+
+// 1. Allow Seekers (1) OR Keepers with an active 'Sharer' listing (2)
+if (!canAccessBeestie($conn, $viewer_id, $viewer_code)) {
+    header("Location: hives_hub.php?beestie_locked=1");
+    exit();
+}
+
 $act_stmt = $conn->prepare("UPDATE user SET last_active_at = NOW() WHERE user_id = ?");
-$act_stmt->bind_param("i", $seeker_id);
+$act_stmt->bind_param("i", $viewer_id);
 $act_stmt->execute();
 $act_stmt->close();
 
 $message = (($_GET['setup'] ?? '') === 'done') ? "Welcome to Beestie Finder! Your public roommate profile is now live." : "";
 $error   = "";
 
-// Fetch current Seeker's user info
+// Fetch current user info
 $user_stmt = $conn->prepare("SELECT first_name, last_name, username, sex, is_id_verified, account_status FROM user WHERE user_id = ?");
-$user_stmt->bind_param("i", $seeker_id);
+$user_stmt->bind_param("i", $viewer_id);
 $user_stmt->execute();
 $current_user = $user_stmt->get_result()->fetch_assoc();
 $user_stmt->close();
@@ -69,7 +77,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['action'] ?? '') === 'save_
                 bio           = VALUES(bio),
                 is_active     = VALUES(is_active)
         ");
-        $upsert_stmt->bind_param("isddssi", $seeker_id, $avatar_id, $budget_min, $budget_max, $preferred_sex, $bio, $is_active);
+        $upsert_stmt->bind_param("isddssi", $viewer_id, $avatar_id, $budget_min, $budget_max, $preferred_sex, $bio, $is_active);
         if ($upsert_stmt->execute()) {
             $upsert_stmt->close();
             header("Location: beestie.php?setup=done");
@@ -85,18 +93,29 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['action'] ?? '') === 'save_
 if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['action'] ?? '') === 'start_beestie_chat') {
     $target_user_id = (int) ($_POST['target_user_id'] ?? 0);
 
-    if ($target_user_id <= 0 || $target_user_id === $seeker_id) {
+    if ($target_user_id <= 0 || $target_user_id === $viewer_id) {
         $error = "Invalid roommate recipient.";
     } else {
-        // Verify target user is an active Seeker with an active roommate profile
+        // Verify target user is an active Seeker OR Sharer Keeper with an active roommate profile
         $t_stmt = $conn->prepare("
-            SELECT u.user_id
+            SELECT u.user_id, u.user_code
             FROM user u
             JOIN roommate_profile rp ON u.user_id = rp.user_id
             WHERE u.user_id = ?
-              AND u.user_code = 1
               AND u.account_status = 'Active'
               AND rp.is_active = 1
+              AND (
+                  u.user_code = 1
+                  OR (
+                      u.user_code = 2
+                      AND EXISTS (
+                          SELECT 1 FROM listing l
+                          WHERE l.keeper_id = u.user_id
+                            AND l.purpose = 'Sharer'
+                            AND l.status = 'Available'
+                      )
+                  )
+              )
             LIMIT 1
         ");
         $t_stmt->bind_param("i", $target_user_id);
@@ -105,7 +124,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['action'] ?? '') === 'start
         $t_stmt->close();
 
         if (!$valid_target) {
-            $error = "This Seeker's roommate profile is no longer available.";
+            $error = "This roommate profile is no longer available.";
         } else {
             // Find existing Beestie thread (listing_id IS NULL) in either participant order
             $find_t = $conn->prepare("
@@ -117,7 +136,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['action'] ?? '') === 'start
                   )
                 LIMIT 1
             ");
-            $find_t->bind_param("iiii", $seeker_id, $target_user_id, $target_user_id, $seeker_id);
+            $find_t->bind_param("iiii", $viewer_id, $target_user_id, $target_user_id, $viewer_id);
             $find_t->execute();
             $existing_thread = $find_t->get_result()->fetch_assoc();
             $find_t->close();
@@ -129,9 +148,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['action'] ?? '') === 'start
                     INSERT INTO chat_thread (listing_id, seeker_id, keeper_id)
                     VALUES (NULL, ?, ?)
                 ");
-                $ins_t->bind_param("ii", $seeker_id, $target_user_id);
+                $ins_t->bind_param("ii", $viewer_id, $target_user_id);
                 $ins_t->execute();
-                $thread_id = (int) $conn->insert_id;
+                $thread_id = (int) $ins_t->insert_id;
                 $ins_t->close();
             }
 
@@ -141,9 +160,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['action'] ?? '') === 'start
     }
 }
 
-// 3. FETCH CURRENT SEEKER'S ROOMMATE PROFILE
+// 3. FETCH CURRENT USER'S ROOMMATE PROFILE
 $my_prof_stmt = $conn->prepare("SELECT * FROM roommate_profile WHERE user_id = ? LIMIT 1");
-$my_prof_stmt->bind_param("i", $seeker_id);
+$my_prof_stmt->bind_param("i", $viewer_id);
 $my_prof_stmt->execute();
 $my_profile = $my_prof_stmt->get_result()->fetch_assoc();
 $my_prof_stmt->close();
@@ -155,6 +174,7 @@ $matches = [];
 $filter_min_budget = isset($_GET['min_budget']) && $_GET['min_budget'] !== '' ? (float) $_GET['min_budget'] : null;
 $filter_max_budget = isset($_GET['max_budget']) && $_GET['max_budget'] !== '' ? (float) $_GET['max_budget'] : null;
 $filter_sex        = isset($_GET['sex']) && in_array($_GET['sex'], ['Male', 'Female', 'Non-binary/Other'], true) ? $_GET['sex'] : null;
+$filter_role       = isset($_GET['role']) && in_array($_GET['role'], ['seeker', 'sharer'], true) ? $_GET['role'] : null;
 $only_verified     = isset($_GET['verified_only']) && $_GET['verified_only'] === '1';
 $mutual_only       = isset($_GET['mutual_only']) && $_GET['mutual_only'] === '1';
 $keyword           = trim($_GET['q'] ?? '');
@@ -169,22 +189,47 @@ if (!$is_setup_mode) {
             rp.budget_max,
             rp.preferred_sex,
             rp.bio,
+            u.user_code,
             u.first_name,
             u.last_name,
             u.username,
             u.sex AS user_sex,
-            u.is_id_verified
+            u.is_id_verified,
+            (
+                SELECT l.listing_id FROM listing l
+                WHERE l.keeper_id = u.user_id
+                  AND l.purpose = 'Sharer'
+                  AND l.status = 'Available'
+                ORDER BY l.listing_id DESC
+                LIMIT 1
+            ) AS sharer_listing_id
         FROM roommate_profile rp
         JOIN user u ON rp.user_id = u.user_id
         WHERE rp.is_active = 1
           AND u.account_status = 'Active'
-          AND u.user_code = 1
           AND rp.user_id != ?
+          AND (
+              u.user_code = 1
+              OR (
+                  u.user_code = 2
+                  AND EXISTS (
+                      SELECT 1 FROM listing l2
+                      WHERE l2.keeper_id = u.user_id
+                        AND l2.purpose = 'Sharer'
+                        AND l2.status = 'Available'
+                  )
+              )
+          )
     ";
 
-    $params = [$seeker_id];
+    $params = [$viewer_id];
     $types  = "i";
 
+    if ($filter_role === 'seeker') {
+        $sql .= " AND u.user_code = 1";
+    } elseif ($filter_role === 'sharer') {
+        $sql .= " AND u.user_code = 2";
+    }
     if ($filter_min_budget !== null) {
         $sql .= " AND rp.budget_max >= ?";
         $params[] = $filter_min_budget;
@@ -265,7 +310,6 @@ if (!$is_setup_mode) {
         .alert-error { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 6px; margin-bottom: 16px; }
         .alert-warn { background: #fef3c7; color: #92400e; padding: 12px; border-radius: 6px; margin-bottom: 16px; font-size: 13px; }
 
-        /* Netflix-style Preset Avatar Picker */
         .avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 8px; }
         .avatar-option { cursor: pointer; text-align: center; }
         .avatar-option input[type="radio"] { display: none; }
@@ -284,12 +328,12 @@ if (!$is_setup_mode) {
         }
         .avatar-label { font-size: 12px; font-weight: bold; color: #374151; }
 
-        /* Hub Directory Cards */
         .match-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
         .match-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
         .badge { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: bold; background: #fef3c7; color: #92400e; }
         .badge-verified { background: #d1fae5; color: #065f46; }
         .badge-sex { background: #e0e7ff; color: #3730a3; }
+        .badge-sharer { background: #ffedd5; color: #9a3412; }
         .budget-tag { font-size: 16px; font-weight: bold; color: #d97706; margin: 10px 0 4px; }
         .bio-text { font-size: 13px; color: #4b5563; line-height: 1.5; background: #f9fafb; padding: 10px; border-radius: 6px; margin: 8px 0 12px; white-space: pre-line; }
         .card-actions { display: flex; flex-direction: column; gap: 8px; }
@@ -301,28 +345,31 @@ if (!$is_setup_mode) {
     <nav style="display:flex; align-items:center; gap:16px; font-size:14px;">
         <a href="hives_hub.php" style="text-decoration:none; color:#374151;">Hives Hub</a>
         <a href="beestie.php" style="text-decoration:none; color:#d97706; font-weight:bold;">Find a Beestie!</a>
-        <a href="chat.php" style="text-decoration:none; color:#374151;">Messages</a>
+        <?php if ($viewer_code === 2): ?>
+            <a href="post_listing.php" style="text-decoration:none; color:#374151;">+ Post a Room</a>
+            <a href="my_listings.php" style="text-decoration:none; color:#374151;">My Listings</a>
+        <?php endif; ?>
+        <?php include 'chat_notifier.php'; ?>
         <a href="settings.php" style="text-decoration:none; color:#374151; font-weight:bold;">Settings</a>
     </nav>
     <a href="logout.php" style="text-decoration:none; color:#6b7280; font-size:14px;">Log Out</a>
 </div>
 
 <?php if ($is_setup_mode): ?>
-    <!-- STEP 1: PUBLIC BEESTIE ACCOUNT ONBOARDING / EDIT VIEW -->
     <div class="setup-container">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <h2 style="margin:0;">
                 <?= $my_profile ? 'Edit Your Public Beestie Profile' : 'Set Up Your Public Beestie Profile' ?>
             </h2>
             <?php if ($my_profile): ?>
-                <a href="beestie.php" style="font-size:13px; color:#6b7280; text-decoration:none;">← Back to Active Seekers Hub</a>
+                <a href="beestie.php" style="font-size:13px; color:#6b7280; text-decoration:none;">← Back to Active Beesties Hub</a>
             <?php endif; ?>
         </div>
 
         <p style="font-size:14px; color:#4b5563; margin-top:0; margin-bottom:18px;">
-            <?= $my_profile
-                ? 'Update your avatar, monthly budget share, or roommate bio.'
-                : 'Before browsing active PUP roommate seekers, choose an avatar and set your budget & preferences so others can match with you.' ?>
+            <?= $viewer_code === 2
+                ? 'As a Sharer Keeper, set up your roommate profile so Seekers and fellow roommates can match with you for your shared unit.'
+                : 'Choose an avatar and set your budget & roommate preferences so others can match with you.' ?>
         </p>
 
         <?php if ($error): ?>
@@ -350,12 +397,12 @@ if (!$is_setup_mode) {
 
             <div class="grid-2" style="margin-top:8px;">
                 <div>
-                    <label>Preferred Min Budget (₱ / mo) *</label>
+                    <label>Target Rent Share Min (₱ / mo) *</label>
                     <input type="number" name="budget_min" min="500" step="100" required
                            value="<?= htmlspecialchars($_POST['budget_min'] ?? ($my_profile['budget_min'] ?? '2500')) ?>">
                 </div>
                 <div>
-                    <label>Preferred Max Budget (₱ / mo) *</label>
+                    <label>Target Rent Share Max (₱ / mo) *</label>
                     <input type="number" name="budget_max" min="500" step="100" required
                            value="<?= htmlspecialchars($_POST['budget_max'] ?? ($my_profile['budget_max'] ?? '4500')) ?>">
                 </div>
@@ -371,11 +418,11 @@ if (!$is_setup_mode) {
             </select>
 
             <label>About Me (Bio Description)</label>
-            <textarea name="bio" rows="4" maxlength="1000" placeholder="Introduce yourself! Mention your college/year, target location (e.g., El Pueblo, Silk Residences, Teresa/Anonas St.), study habits, sleep schedule, and cleanliness..."><?= htmlspecialchars($_POST['bio'] ?? ($my_profile['bio'] ?? '')) ?></textarea>
+            <textarea name="bio" rows="4" maxlength="1000" placeholder="Introduce yourself! Mention your college/year, condo or street location, study habits, sleep schedule, and house rules..."><?= htmlspecialchars($_POST['bio'] ?? ($my_profile['bio'] ?? '')) ?></textarea>
 
             <label style="font-weight:normal; display:flex; align-items:center; gap:8px; margin-top:14px;">
                 <input type="checkbox" name="is_active" value="1" <?= ($_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['is_active']) : (!$my_profile || (int)$my_profile['is_active'] === 1)) ? 'checked' : '' ?>>
-                List my profile publicly in the Active Roommate Seekers Hub
+                List my profile publicly in the Active Beesties Hub
             </label>
 
             <button type="submit" class="btn" style="width:100%; margin-top:18px; padding:12px;">
@@ -385,10 +432,9 @@ if (!$is_setup_mode) {
     </div>
 
 <?php else: ?>
-    <!-- STEP 2: ACTIVE ROOMMATE SEEKERS HUB -->
     <div class="container">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-            <h2 style="margin:0;">Find a Beestie! — Active Roommate Seekers</h2>
+            <h2 style="margin:0;">Find a Beestie! — Active Roommate Hub</h2>
             <a href="beestie.php?edit_profile=1" class="btn btn-outline">✎ Edit My Beestie Profile</a>
         </div>
 
@@ -401,12 +447,11 @@ if (!$is_setup_mode) {
 
         <?php if ((int)$my_profile['is_active'] !== 1): ?>
             <div class="alert-warn">
-                <strong>Your profile is currently hidden:</strong> Other Seekers cannot see your card right now. <a href="beestie.php?edit_profile=1">Edit your profile</a> and check "List my profile publicly" to appear in the directory.
+                <strong>Your profile is currently hidden:</strong> Other users cannot see your card right now. <a href="beestie.php?edit_profile=1">Edit your profile</a> and check "List my profile publicly" to appear in the directory.
             </div>
         <?php endif; ?>
 
         <div class="layout">
-            <!-- LEFT SIDEBAR: MY PROFILE SUMMARY + FILTERS -->
             <aside>
                 <?php $my_av = $preset_avatars[$my_profile['avatar_id']] ?? $preset_avatars['bee_classic']; ?>
                 <div class="card-box">
@@ -416,7 +461,10 @@ if (!$is_setup_mode) {
                         </div>
                         <div>
                             <strong><?= htmlspecialchars($current_user['first_name'] . ' ' . mb_substr($current_user['last_name'], 0, 1) . '.') ?></strong>
-                            <div style="font-size:12px; color:#6b7280;">
+                            <?php if ($viewer_code === 2): ?>
+                                <div><span class="badge badge-sharer">🏠 Sharer Keeper</span></div>
+                            <?php endif; ?>
+                            <div style="font-size:12px; color:#6b7280; margin-top:2px;">
                                 ₱<?= number_format((float)$my_profile['budget_min'], 0) ?> – ₱<?= number_format((float)$my_profile['budget_max'], 0) ?> / mo
                             </div>
                             <div style="font-size:11px; color:#4b5563;">
@@ -430,8 +478,15 @@ if (!$is_setup_mode) {
                 <div class="card-box">
                     <h3>Filter Beesties</h3>
                     <form method="GET" action="beestie.php">
-                        <label>Keyword</label>
-                        <input type="text" name="q" placeholder="e.g., Yapper, night owl, CCIS" value="<?= htmlspecialchars($keyword) ?>">
+                        <label>Keyword (Condo, College, Habits)</label>
+                        <input type="text" name="q" placeholder="e.g., El Pueblo, night owl, CCIS" value="<?= htmlspecialchars($keyword) ?>">
+
+                        <label>Beestie Status</label>
+                        <select name="role">
+                            <option value="">All (Seekers &amp; Sharers)</option>
+                            <option value="sharer" <?= $filter_role === 'sharer' ? 'selected' : '' ?>>Has Sharer Room Already</option>
+                            <option value="seeker" <?= $filter_role === 'seeker' ? 'selected' : '' ?>>Looking for a Room Together</option>
+                        </select>
 
                         <label>Budget Range (₱)</label>
                         <div class="grid-2">
@@ -449,7 +504,7 @@ if (!$is_setup_mode) {
 
                         <label style="font-weight:normal; display:flex; align-items:center; gap:6px; margin-top:10px;">
                             <input type="checkbox" name="verified_only" value="1" <?= $only_verified ? 'checked' : '' ?>>
-                            ID-Verified Seekers Only
+                            ID / COR Verified Only
                         </label>
 
                         <label style="font-weight:normal; display:flex; align-items:center; gap:6px; margin-top:6px;">
@@ -465,13 +520,12 @@ if (!$is_setup_mode) {
                 </div>
             </aside>
 
-            <!-- RIGHT COLUMN: ACTIVE BEESTIE DIRECTORY -->
             <main>
-                <p style="margin-top:0;">Showing <strong><?= count($matches) ?></strong> active roommate seeker(s)</p>
+                <p style="margin-top:0;">Showing <strong><?= count($matches) ?></strong> active roommate(s)</p>
 
                 <?php if (empty($matches)): ?>
                     <div class="card-box" style="text-align:center; padding:32px;">
-                        <p style="color:#4b5563; margin:0;"><strong>Oops!</strong> No active Beestie profiles matched your filters. Try adjusting your budget or resetting filters.</p>
+                        <p style="color:#4b5563; margin:0;">No active Beestie profiles matched your filters. Try widening your budget or resetting filters.</p>
                     </div>
                 <?php else: ?>
                     <div class="match-grid">
@@ -489,11 +543,14 @@ if (!$is_setup_mode) {
                                                     <?= htmlspecialchars($m['first_name'] . ' ' . mb_substr($m['last_name'], 0, 1) . '.') ?>
                                                 </strong>
                                                 <div>
+                                                    <?php if ((int)$m['user_code'] === 2): ?>
+                                                        <span class="badge badge-sharer">🏠 Has Sharer Room</span>
+                                                    <?php endif; ?>
                                                     <?php if (!empty($m['user_sex'])): ?>
                                                         <span class="badge badge-sex"><?= htmlspecialchars($m['user_sex']) ?></span>
                                                     <?php endif; ?>
                                                     <?php if ((int)$m['is_id_verified'] === 1): ?>
-                                                        <span class="badge badge-verified">Verified ID</span>
+                                                        <span class="badge badge-verified">Verified</span>
                                                     <?php endif; ?>
                                                 </div>
                                             </div>
@@ -524,10 +581,17 @@ if (!$is_setup_mode) {
                                         </button>
                                     </form>
 
-                                    <a href="hives_hub.php?purpose=Sharer&min_price=<?= (int)$m['budget_min'] ?>&max_price=<?= (int)$m['budget_max'] ?>"
-                                       class="btn btn-outline" style="width:100%; box-sizing:border-box;">
-                                        Browse Sharer Rooms in Budget
-                                    </a>
+                                    <?php if ((int)$m['user_code'] === 2 && !empty($m['sharer_listing_id'])): ?>
+                                        <a href="room_details.php?id=<?= (int)$m['sharer_listing_id'] ?>"
+                                           class="btn btn-outline" style="width:100%; box-sizing:border-box;">
+                                            View Their Sharer Room
+                                        </a>
+                                    <?php else: ?>
+                                        <a href="hives_hub.php?purpose=Sharer&min_price=<?= (int)$m['budget_min'] ?>&max_price=<?= (int)$m['budget_max'] ?>"
+                                           class="btn btn-outline" style="width:100%; box-sizing:border-box;">
+                                            Browse Sharer Rooms in Budget
+                                        </a>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         <?php endforeach; ?>

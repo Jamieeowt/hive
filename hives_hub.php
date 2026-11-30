@@ -2,14 +2,38 @@
 session_start();
 require_once 'db_connect.php';
 require_once 'r2_storage.php';
+require_once 'beestie_access.php';
 
-$is_logged_in = isset($_SESSION['user_id']);
+$is_logged_in       = isset($_SESSION['user_id']);
+$current_user_code  = $is_logged_in ? (int) ($_SESSION['user_code'] ?? 0) : 0;
+$can_beestie        = false;
+$show_verify_banner = false;
+$has_uploaded_doc   = false;
+$beestie_locked_msg = (isset($_GET['beestie_locked']) && $_GET['beestie_locked'] === '1');
+
 if ($is_logged_in) {
     $act_uid = (int) $_SESSION['user_id'];
     $act_stmt = $conn->prepare("UPDATE user SET last_active_at = NOW() WHERE user_id = ?");
     $act_stmt->bind_param("i", $act_uid);
     $act_stmt->execute();
     $act_stmt->close();
+
+    // Check Beestie access (Seekers OR Keepers with an active 'Sharer' listing)
+    $can_beestie = canAccessBeestie($conn, $act_uid, $current_user_code);
+
+    // Check live ID/COR verification status for Seekers (1) and Keepers (2)
+    if (in_array($current_user_code, [1, 2], true)) {
+        $v_stmt = $conn->prepare("SELECT is_id_verified, id_document_url FROM user WHERE user_id = ? LIMIT 1");
+        $v_stmt->bind_param("i", $act_uid);
+        $v_stmt->execute();
+        $v_row = $v_stmt->get_result()->fetch_assoc();
+        $v_stmt->close();
+
+        if ($v_row && (int)$v_row['is_id_verified'] !== 1) {
+            $show_verify_banner = true;
+            $has_uploaded_doc   = !empty($v_row['id_document_url']);
+        }
+    }
 }
 
 // Standardized Property Locations (5 Condos + 2 Streets) — synced with post_listing.php & DB ENUM
@@ -196,6 +220,37 @@ $stmt->close();
         .badge-verified { background: #d1fae5; color: #065f46; }
         .price { font-size: 18px; font-weight: bold; color: #d97706; margin: 8px 0; }
         .guest-banner { background: #fffbeb; border: 1px solid #fde68a; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+
+        /* Dismissible Verification Status Banner above Hub Listings */
+        .verify-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            background: #fffbeb;
+            border: 1px solid #fbbf24;
+            border-left: 4px solid #d97706;
+            color: #78350f;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13.5px;
+            line-height: 1.45;
+        }
+        .verify-banner a { color: #b45309; font-weight: bold; text-decoration: underline; }
+        .verify-close-btn {
+            background: none;
+            border: none;
+            color: #92400e;
+            font-size: 20px;
+            line-height: 1;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0 4px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+        .verify-close-btn:hover { background: #fde68a; color: #78350f; }
     </style>
 </head>
 <body>
@@ -205,16 +260,20 @@ $stmt->close();
         <a href="hives_hub.php" style="text-decoration:none; color:#d97706; font-weight:bold;">Hives Hub</a>
 
         <?php if ($is_logged_in): ?>
-            <?php if ((int)$_SESSION['user_code'] === 1): ?>
-                <!-- Seeker Links -->
+            <?php if ($can_beestie): ?>
+                <!-- Available to Seekers AND Keepers with an active 'Sharer' listing -->
                 <a href="beestie.php" style="text-decoration:none; color:#374151;">Find a Beestie!</a>
-            <?php elseif ((int)$_SESSION['user_code'] === 2): ?>
+            <?php endif; ?>
+
+            <?php if ($current_user_code === 2): ?>
                 <!-- Keeper Links -->
                 <a href="post_listing.php" style="text-decoration:none; color:#374151;">+ Post a Room</a>
                 <a href="my_listings.php" style="text-decoration:none; color:#374151;">My Listings</a>
+            <?php elseif ($current_user_code === 3): ?>
+                <a href="admin_dashboard.php" style="text-decoration:none; color:#374151;">Admin Dashboard</a>
             <?php endif; ?>
 
-            <a href="chat.php" style="text-decoration:none; color:#374151;">Messages</a>
+            <?php include 'chat_notifier.php'; ?>
             <a href="settings.php" style="text-decoration:none; color:#374151; font-weight:bold;">
                 Settings
             </a>
@@ -327,6 +386,33 @@ $stmt->close();
 
     <!-- LISTINGS GRID -->
     <main>
+        <?php if ($beestie_locked_msg && $current_user_code === 2): ?>
+            <div class="guest-banner" style="margin-bottom:16px;">
+                <strong>Beestie Finder is for Sharer Keepers:</strong> To unlock <em>Find a Beestie!</em> as a Keeper, publish at least one available room listing with Purpose set to <strong>Sharer</strong>.
+                <a href="post_listing.php" style="color:#b45309; font-weight:bold; margin-left:6px;">+ Post a Sharer Room →</a>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($show_verify_banner): ?>
+            <div class="verify-banner" id="hiveVerifyBanner" role="status">
+                <div>
+                    <?php if ($current_user_code === 1): ?>
+                        <strong>PUP COR Verification <?= $has_uploaded_doc ? 'Pending' : 'Required' ?>:</strong>
+                        <?= $has_uploaded_doc
+                            ? 'Your PUP Certificate of Registration is currently awaiting administrator review. You can browse listings now, while messaging Keepers/Beesties, posting reviews, and reporting unlock once approved.'
+                            : 'Please upload a valid PUP Certificate of Registration so an administrator can verify your student status and unlock messaging and reviews.' ?>
+                    <?php else: ?>
+                        <strong>Keeper ID Verification <?= $has_uploaded_doc ? 'Pending' : 'Required' ?>:</strong>
+                        <?= $has_uploaded_doc
+                            ? 'Your Valid ID is currently awaiting administrator review. Publishing room listings and messaging Seekers will unlock once approved.'
+                            : 'Please upload a Valid ID so an administrator can verify your account before you publish listings.' ?>
+                    <?php endif; ?>
+                    <a href="settings.php">Check status in Settings</a>
+                </div>
+                <button type="button" class="verify-close-btn" id="dismissVerifyBanner" title="Dismiss reminder" aria-label="Dismiss verification reminder">&times;</button>
+            </div>
+        <?php endif; ?>
+
         <p style="margin-top:0;">Showing <strong><?= count($listings) ?></strong> available listing(s)</p>
 
         <?php if (empty($listings)): ?>
@@ -372,6 +458,27 @@ $stmt->close();
         <?php endif; ?>
     </main>
 </div>
+
+<?php if ($show_verify_banner): ?>
+<script>
+(function() {
+    var banner  = document.getElementById('hiveVerifyBanner');
+    var closeBtn = document.getElementById('dismissVerifyBanner');
+    var key     = 'hive_dismiss_verify_banner_<?= (int)$_SESSION['user_id'] ?>';
+
+    if (banner && sessionStorage.getItem(key) === '1') {
+        banner.style.display = 'none';
+    }
+    if (closeBtn && banner) {
+        closeBtn.addEventListener('click', function() {
+            banner.style.display = 'none';
+            sessionStorage.setItem(key, '1');
+        });
+    }
+})();
+</script>
+<?php endif; ?>
+
 <?php include 'chatbot_widget.php'; ?>
 </body>
 </html>

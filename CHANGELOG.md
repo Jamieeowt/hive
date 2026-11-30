@@ -3,9 +3,23 @@
 All notable features, fixes, and architectural updates for **Hive** are documented in this file.
 
 ## [Unreleased]
-* Terms and Conditions
+* 3D Map for Building/Location filter.
+* Number of current occupants in listing (as bee icons/characters).
+* Settings for inputting number of occupants in Keeper's side. 
 
 ---
+
+## [0.4.1] - 2026-11-30
+
+### Added
+- **Terms & Conditions and Data Privacy Policy (`terms.php`, `register.php`):** Added a public legal and RA 10173 (Philippine Data Privacy Act) compliance page covering COR/ID verification, Cloudflare R2 document storage, Brevo SMTP notifications, BuzzBot AI data handling, and data subject rights. Enforced clickwrap agreement (`accept_terms`) during registration with database audit tracking (`terms_accepted_at`, `terms_version`).
+- **Real-Time Unread Message Badge & Sound Notifier (`chat_notifier.php`, `chat.php`):** Built a reusable Discord-style red unread badge (`1`–`9`, `9+`) on the navigation **Messages** link with browser tab title counters and audio alerts for incoming Beestie and listing inquiry messages.
+- **Dismissible Verification Reminder Banner (`hives_hub.php`):** Added a role-aware COR/ID verification status banner above the hub listings grid with session-persistent dismissal (`×`) so unverified Seekers and Keepers have clear visibility into locked features.
+- **Chat Community Guidelines & Anti-Profanity Notice (`chat.php`):** Added a pinned safety and conduct reminder at the start of all Beestie and listing inquiry conversations, paired with welcome prompts for empty threads.
+- **Sharer Keeper Access to Beestie Finder (`beestie_access.php`, `beestie.php`, `hives_hub.php`):** Enabled Keepers with at least one active `'Sharer'` listing to create public Beestie profiles, browse/filter roommates, and initiate direct Beestie chats, complete with a `Has Sharer Room` badge and direct listing link.
+
+### Fixed
+- **Registration Sex Enum Mismatch & Checkbox Styling (`register.php`):** Fixed the `Non-binary/Other` `<option>` value to match the updated `user.sex` database `ENUM` and scoped CSS width rules so the terms checkbox renders at standard size.
 
 ## [0.4.0] - 2026-11-30
 
