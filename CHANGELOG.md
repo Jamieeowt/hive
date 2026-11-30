@@ -3,13 +3,82 @@
 All notable features, fixes, and architectural updates for **Hive** are documented in this file.
 
 ## [Unreleased]
-* In-app messaging (`chat.php`) between Seekers and Keepers.
-* Roommate finder and compatibility matching module.
+* Terms and Conditions
 
 ---
 
-## [v0.1.0] - 2026-11-28 (Baseline Snapshot)
+## [0.4.0] - 2026-11-30
 
+### Added
+- **Beestie Roommate Finder & Onboarding Flow (`beestie.php`):** Implemented a two-step Seeker-only roommate matching module (`user_code = 1`) featuring a mandatory public profile setup screen with a Netflix-style preset avatar picker (`avatar_id`), monthly budget share range (`budget_min` / `budget_max`), preferred roommate sex (`Any`, `Male`, `Female`, `Non-binary/Other`), bio description, and visibility toggle before entering the Active Roommate Seekers Hub.
+- **Bidirectional Roommate Filtering (`beestie.php`):** Added directory search and filtering by overlapping budget ranges, roommate sex, ID verification status, keyword search, and mutual sex preference compatibility (`mutual_only`).
+- **Direct Beestie Messaging Integration (`beestie.php`, `chat.php`):** Added a `start_beestie_chat` handler that creates or reuses direct `chat_thread` conversations (`listing_id IS NULL`) between Seekers without exposing personal email addresses or contact numbers, complete with Beestie preset avatar badges and offline Brevo email notifications (`Beestie Roommate Match`).
+
+### Changed
+- **Finalized Standardized Sta. Mesa Location Whitelist (`post_listing.php`, `my_listings.php`, `hives_hub.php`):** Updated the 7-location whitelist across listing creation, editing, and hub search filters to `El Pueblo Condominium`, `Futura Centro`, `Silk Residences`, `Covent Garden`, `Maui Oasis` (`type_id = 2`), and `Anonas Street`, `Teresa Street` (`type_id = 1`), with automatic housing type locking and address preview.
+- **Inclusive Gender Options (`user`, `roommate_profile`, `beestie.php`):** Updated `user.sex` and `roommate_profile.preferred_sex` `ENUM` columns and UI dropdowns to use `Non-binary/Other` in place of `Prefer not to say`.
+- **Database Schema Updates (`roommate_profile`, `chat_thread`, `property`):** Added `avatar_id` to `roommate_profile`, updated `chat_thread.listing_id` to allow `NULL` for direct Seeker-to-Seeker roommate chats, and aligned `property.name` `ENUM` values with the finalized 7 locations.
+
+## [0.3.1] - 2026-11-30
+
+### Added
+- **BuzzBot Clickable Room Recommendations (`chatbot_widget.php`):** Added a strictly whitelisted Markdown link parser (`formatBotText()`) and `.buzzbot-link` styling to safely render internal `[View Room](room_details.php?id=...)` and `[Hives Hub](hives_hub.php)` links directly inside chat responses.
+- **Standardized Property Location Whitelist (`post_listing.php`):** Replaced free-text property and address inputs with a grouped dropdown restricted to 5 condominiums (`El Pueblo Condominium`, `Teresa Condominium`, `Silk Residences`, `Covent Garden`, `Maui Oasis`) and 2 streets (`Teresa Street`, `Pureza Street`), with automatic address preview and auto-assigned housing type (`1 = Apartment`, `2 = Condominium`).
+- **Database `ENUM` Location Constraint (`property`):** Converted `property.name` from `VARCHAR(100)` to a strict 7-value `ENUM` matching the standardized Sta. Mesa locations.
+
+### Changed
+- **BuzzBot Catalog Query Alignment (`chatbot_api.php`):** Updated the live listing SQL query to join `property` (`p.name`, `p.address`) and `housing_type` (`ht.housing_name`) via `LEFT JOIN`, matched schema column names (`l.no_tenant`, `l.purpose`, `l.furnish`, `l.assoc_dues`, utility inclusion flags), filtered for active verified Keepers (`u.account_status = 'Active'`), and prioritized featured listings.
+- **Property Deduplication & Form Hardening (`post_listing.php`):** Updated listing submission to reuse existing `(name, type_id)` records in `property` instead of inserting duplicate rows, added server-side whitelist validation for `purpose` and `furnish` ENUMs, cast dynamic HTML attribute IDs with `(int)`, and preserved form state on validation errors.
+
+### Fixed
+- **BuzzBot JSON Parse & Silent SQL Failure (`chatbot_api.php`):** Resolved column mismatch errors (`p.property_name`, `l.housing_type`, `l.available_slots`) that triggered HTML PHP notices and `JSON.parse` errors in the chat widget, wrapping the catalog query in a `try / catch (Throwable $e)` block to guarantee valid JSON responses.
+
+## [0.3.0] - 2026-11-30
+
+### Added
+- **Real-Time In-App Messaging (`chat.php`):** Built a two-pane conversation hub connecting verified PUP Seekers and Keepers per listing, featuring 3-second AJAX polling, live "Sent" / "Seen" read receipts (`is_read`), and sidebar unread message counters.
+- **Brevo SMTP Offline Email Notifications (`mailer.php`):** Integrated PHPMailer with Brevo SMTP (`smtp-relay.brevo.com`) to send HTML email alerts with deep links (`APP_BASE_URL`) when a recipient is offline for more than 2 minutes, enforced with a 15-minute notification cooldown (`last_notified_at`) per thread.
+- **User Online Activity Tracking:** Added automatic `last_active_at` timestamp updates across `chat.php`, `hives_hub.php`, `room_details.php`, and `my_listings.php` to accurately detect online vs. offline users.
+- **Keeper Listing Photo Management (`my_listings.php` & `r2_storage.php`):** Added multi-photo uploading (`uploadToR2()`), permanent object deletion (`deleteFromR2()`), and primary cover photo selection inside the listing edit panel.
+- **Secrets Configuration Template (`config_secrets.example.php`):** Added a safe placeholder template documenting required constants for Cloudflare R2, Google Gemini AI, and Brevo SMTP credentials.
+
+### Fixed
+- **Timezone Synchronization (`db_connect.php`):** Configured `date_default_timezone_set('Asia/Manila')` so PHP offline-threshold checks align with MySQL `NOW()` timestamps.
+- **Chat Thread Authorization Query (`chat.php`):** Fixed SQL column comma formatting in `getAuthorizedThread()` when joining recipient email and `last_active_at` metadata.
+
+## [v0.2.0] - 2026-11-30
+### Added
+* **BuzzBot AI Assistant Integration (`hives_hub.php`, `room_details.php`):** Embedded the floating `chatbot_widget.php` component across the main browsing hub and listing detail pages so guests and verified users can ask platform usage questions without leaving the page.
+
+### Changed
+* **Gemini Model Upgrade (`chatbot_api.php`):** Replaced the retired `gemini-2.0-flash` endpoint (shut down June 1, 2026, which caused `404 Model Not Found` errors) with `gemini-3.5-flash-lite`[cite: 2].
+* **Expanded Response Token Budget (`chatbot_api.php`):** Increased `maxOutputTokens` from `500` to `1500` to prevent truncated or empty responses on multi-step guidance queries[cite: 2].
+
+### Fixed
+* **Chat Form Submission & Regex Compatibility (`chatbot_widget.php`):** Replaced the lookbehind italic regex in `formatBotText()` with a cross-browser compatible pattern and consolidated Enter-key submission handling to prevent full-page reloads when sending messages[cite: 3].
+
+## [v0.1.1.2] - 2026-11-29
+### Changed
+* **Property Listing Photo Uploads (`post_listing.php`):** Migrated multi-photo room uploads from local disk storage (`uploads/listings/`) to Cloudflare R2 under the `listings/` prefix, with binary `finfo_file()` MIME type checks (`image/jpeg`, `image/png`, `image/webp`) and automated `deleteFromR2()` rollback cleanup if a database transaction fails.
+* **Tenant Review Proof Uploads (`room_details.php`):** Migrated tenancy proof attachments (`proof_photo`) from `uploads/review_proofs/` to Cloudflare R2 under the `review_proofs/` prefix with binary MIME verification and rollback cleanup.
+* **Presigned Listing Photo Rendering (`hives_hub.php`, `room_details.php`, `my_listings.php`):** Wrapped all listing cover images and room gallery photos in 60-minute `getR2SignedUrl()` links while preserving backward compatibility for legacy local `uploads/` files.
+
+## [v0.1.1.1] - 2026-11-29
+### Added
+* **Cloudflare R2 Storage Helper (`r2_storage.php`):** Built a centralized S3-compatible storage layer (`getR2Client`, `uploadToR2`, `getR2SignedUrl`, `deleteFromR2`) supporting private bucket uploads, 15-minute temporary presigned view URLs, automated object deletion, and backward compatibility with legacy local `uploads/` paths.
+* **Binary MIME Type Verification:** Added `finfo_file()` signature inspection in `register.php` and `settings.php` to verify uploaded JPG, PNG, and PDF documents prior to cloud upload.
+
+### Changed
+* **Registration & Account Settings Uploads (`register.php`, `settings.php`):** Migrated Seeker PUP COR and Keeper valid ID uploads/re-uploads from local XAMPP disk storage (`uploads/ids/`) to the private Cloudflare R2 `hive-uploads` bucket, and wrapped user document preview links in `getR2SignedUrl()`.* **Admin Moderation & Cleanup (`admin_dashboard.php`):** Wrapped pending verification document links (`id_document_url`) and review proof links (`proof_document_url`) in temporary 15-minute presigned R2 URLs, and added automated `deleteFromR2()` cleanup when rejecting submitted documents or rolling back failed database writes.
+
+## [v0.1.1] - 2026-11-29
+### Added 
+* **Dependency Management (Composer):** Initialized `composer.json` and `composer.lock` and installed `aws/aws-sdk-php` in preparation for Cloudflare R2 object storage integration.* **Cloudflare R2 Secret Template:** Added placeholder R2 configuration constants (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_ENDPOINT`) to `config_secrets.example.php`.
+
+### Changed
+* **Git Ignore Rules (`.gitignore`):** Excluded `vendor/`, `node_modules/`, and `config_secrets.php` from version control to keep third-party packages and local API credentials out of the repository.
+
+## [v0.1.0] - 2026-11-28 (Baseline Snapshot)
 ### Added
 * **Authentication & Bot Protection:** Built `login.php`, `register.php`, and `turnstile_verify.php` integrating Cloudflare Turnstile siteverify via native PHP `cURL`.
 * **Secrets Management:** Added `config_secrets.example.php` and updated `.gitignore` to keep local API keys (`config_secrets.php`) out of version control.
@@ -25,5 +94,6 @@ All notable features, fixes, and architectural updates for **Hive** are document
   * Added file re-upload form (`JPG`, `PNG`, `PDF` up to 5MB) for rejected Seekers and Keepers that cleans up old files and re-queues accounts for Admin review.
 
 ### Fixed
+* Enabled `extension=zip` in XAMPP `php.ini` so Composer can extract archive distributions locally.
 * Synchronized rejected document detection between `admin_dashboard.php` (`is_id_verified = 0`, `id_document_url = NULL`) and `settings.php` so rejected users immediately see the re-upload form instead of a stuck pending status.
 * Configured Windows XAMPP Apache environment path so PHP `cURL` loads reliably for Cloudflare Turnstile verification.

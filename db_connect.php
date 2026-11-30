@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('Asia/Manila');
 $host = "localhost";
 $username = "root";       // Default XAMPP MySQL username
 $password = "";           // Default XAMPP MySQL password is empty

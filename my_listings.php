@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once 'db_connect.php';
+require_once 'r2_storage.php';
 
 // 1. Restrict access strictly to Keepers (user_code = 2)
 if (!isset($_SESSION['user_id']) || (int)$_SESSION['user_code'] !== 2) {
@@ -9,16 +10,41 @@ if (!isset($_SESSION['user_id']) || (int)$_SESSION['user_code'] !== 2) {
 }
 
 $keeper_id = (int) $_SESSION['user_id'];
-$message   = "";
-$error     = "";
+$act_stmt = $conn->prepare("UPDATE user SET last_active_at = NOW() WHERE user_id = ?");
+$act_stmt->bind_param("i", $keeper_id);
+$act_stmt->execute();
+$act_stmt->close();
 
-// 2. HANDLE POST ACTIONS (Quick Status Toggle or Edit Listing)
+$message = "";
+$error   = "";
+
+// Fetch housing types for auto-assigned UI display
+$housing_types = $conn->query("SELECT type_id, housing_name FROM housing_type ORDER BY type_id ASC")->fetch_all(MYSQLI_ASSOC);
+
+// Standardized Property Locations (5 Condos + 2 Streets) — synced with post_listing.php & DB ENUM
+// 1 = Apartment, 2 = Condominium
+$allowed_condos = [
+    'El Pueblo Condominium' => ['address' => 'Anonas St., Sta. Mesa, Manila',            'type_id' => 2],
+    'Futura Centro'         => ['address' => 'Anonas St., Sta. Mesa, Manila',            'type_id' => 2],
+    'Silk Residences'       => ['address' => 'Ramon Magsaysay Blvd., Sta. Mesa, Manila', 'type_id' => 2],
+    'Covent Garden'         => ['address' => 'Santol St., Sta. Mesa, Manila',            'type_id' => 2],
+    'Maui Oasis'            => ['address' => 'Anonas St., Sta. Mesa, Manila',            'type_id' => 2],
+];
+
+$allowed_streets = [
+    'Anonas Street' => ['address' => 'Sta. Mesa, Manila', 'type_id' => 1],
+    'Teresa Street' => ['address' => 'Sta. Mesa, Manila', 'type_id' => 1],
+];
+
+$allowed_locations = array_merge($allowed_condos, $allowed_streets);
+
+// 2. HANDLE POST ACTIONS (Quick Status Toggle, Edit Listing + Photo Upload, Photo Delete, Set Primary)
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $action     = $_POST['action'] ?? '';
     $listing_id = (int) ($_POST['listing_id'] ?? 0);
 
     // Verify ownership before making any changes
-    $own_stmt = $conn->prepare("SELECT status FROM listing WHERE listing_id = ? AND keeper_id = ?");
+    $own_stmt = $conn->prepare("SELECT status, property_id FROM listing WHERE listing_id = ? AND keeper_id = ?");
     $own_stmt->bind_param("ii", $listing_id, $keeper_id);
     $own_stmt->execute();
     $owned_listing = $own_stmt->get_result()->fetch_assoc();
@@ -31,7 +57,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } else {
         // ACTION A: Quick Status Update ('Available', 'Occupied', 'Removed')
         if ($action === 'update_status') {
-            $new_status      = trim($_POST['new_status'] ?? '');
+            $new_status       = trim($_POST['new_status'] ?? '');
             $allowed_statuses = ['Available', 'Occupied', 'Removed'];
 
             if (!in_array($new_status, $allowed_statuses, true)) {
@@ -48,8 +74,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
 
-        // ACTION B: Edit Listing Details
+        // ACTION B: Edit Listing Details, Standardized Location & Upload Additional R2 Photos
         if ($action === 'edit_listing') {
+            $property_name        = trim($_POST['property_name'] ?? '');
+            $location_meta        = $allowed_locations[$property_name] ?? null;
+            $address              = $location_meta['address'] ?? '';
+            $type_id              = (int) ($location_meta['type_id'] ?? 0);
+
             $title                = trim($_POST['title'] ?? '');
             $purpose              = trim($_POST['purpose'] ?? 'Lessor');
             $furnish              = trim($_POST['furnish'] ?? 'Semi-furnished');
@@ -69,41 +100,230 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             if ($title === '' || $monthly_rent <= 0 || $no_tenant < 1) {
                 $error = "Title, Monthly Rent, and Max Tenants are required.";
+            } elseif (!array_key_exists($property_name, $allowed_locations) || $type_id <= 0) {
+                $error = "Please select a valid Condo or Street location from the dropdown.";
             } elseif (!in_array($purpose, $valid_purposes, true) || !in_array($furnish, $valid_furnish, true)) {
                 $error = "Invalid purpose or furnishing value.";
             } else {
-                $edit_stmt = $conn->prepare("
-                    UPDATE listing SET
-                        title = ?,
-                        purpose = ?,
-                        furnish = ?,
-                        monthly_rent = ?,
-                        assoc_dues = ?,
-                        advance_months = ?,
-                        deposit_months = ?,
-                        no_tenant = ?,
-                        water_included = ?,
-                        electricity_included = ?,
-                        wifi_included = ?,
-                        is_long_term = ?,
-                        description = ?
-                    WHERE listing_id = ? AND keeper_id = ?
-                ");
-                $edit_stmt->bind_param(
-                    "sssddiiiiiiisii",
-                    $title, $purpose, $furnish,
-                    $monthly_rent, $assoc_dues,
-                    $advance_months, $deposit_months, $no_tenant,
-                    $water_included, $electricity_included, $wifi_included, $is_long_term,
-                    $description, $listing_id, $keeper_id
-                );
+                // Validate any newly attached photos before touching DB
+                $valid_new_files = [];
+                if (isset($_FILES['new_photos']) && !empty($_FILES['new_photos']['name'][0])) {
+                    $allowed_ext   = ['jpg', 'jpeg', 'png', 'webp'];
+                    $allowed_mimes = ['image/jpeg', 'image/png', 'image/webp'];
+                    $total_files   = count($_FILES['new_photos']['name']);
+                    $finfo         = finfo_open(FILEINFO_MIME_TYPE);
 
-                if ($edit_stmt->execute()) {
-                    $message = "Listing #{$listing_id} updated successfully.";
-                } else {
-                    $error = "Failed to save listing changes.";
+                    for ($i = 0; $i < $total_files; $i++) {
+                        if ($_FILES['new_photos']['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
+                        if ($_FILES['new_photos']['error'][$i] !== UPLOAD_ERR_OK) {
+                            $error = "Error uploading new photo #" . ($i + 1) . ".";
+                            break;
+                        }
+
+                        $ext       = strtolower(pathinfo($_FILES['new_photos']['name'][$i], PATHINFO_EXTENSION));
+                        $mime_type = finfo_file($finfo, $_FILES['new_photos']['tmp_name'][$i]);
+
+                        if (!in_array($ext, $allowed_ext, true) || !in_array($mime_type, $allowed_mimes, true)) {
+                            $error = "Invalid format for '{$_FILES['new_photos']['name'][$i]}'. Use JPG, PNG, or WEBP.";
+                            break;
+                        }
+                        if ($_FILES['new_photos']['size'][$i] > 5 * 1024 * 1024) {
+                            $error = "Image '{$_FILES['new_photos']['name'][$i]}' exceeds 5MB.";
+                            break;
+                        }
+
+                        $valid_new_files[] = [
+                            'tmp_name' => $_FILES['new_photos']['tmp_name'][$i],
+                            'ext'      => $ext,
+                            'mime'     => $mime_type
+                        ];
+                    }
+                    finfo_close($finfo);
                 }
-                $edit_stmt->close();
+
+                if ($error === '') {
+                    $conn->begin_transaction();
+                    $uploaded_keys = [];
+
+                    try {
+                        // Resolve canonical `property_id` for the selected (name, type_id)
+                        $find_prop = $conn->prepare("
+                            SELECT property_id FROM property
+                            WHERE name = ? AND type_id = ?
+                            LIMIT 1
+                        ");
+                        $find_prop->bind_param("si", $property_name, $type_id);
+                        $find_prop->execute();
+                        $existing_prop = $find_prop->get_result()->fetch_assoc();
+                        $find_prop->close();
+
+                        if ($existing_prop) {
+                            $target_property_id = (int) $existing_prop['property_id'];
+                        } else {
+                            $stmt_prop = $conn->prepare("
+                                INSERT INTO property (type_id, name, address)
+                                VALUES (?, ?, ?)
+                            ");
+                            $stmt_prop->bind_param("iss", $type_id, $property_name, $address);
+                            $stmt_prop->execute();
+                            $target_property_id = (int) $conn->insert_id;
+                            $stmt_prop->close();
+                        }
+
+                        $edit_stmt = $conn->prepare("
+                            UPDATE listing SET
+                                property_id = ?,
+                                title = ?,
+                                purpose = ?,
+                                furnish = ?,
+                                monthly_rent = ?,
+                                assoc_dues = ?,
+                                advance_months = ?,
+                                deposit_months = ?,
+                                no_tenant = ?,
+                                water_included = ?,
+                                electricity_included = ?,
+                                wifi_included = ?,
+                                is_long_term = ?,
+                                description = ?
+                            WHERE listing_id = ? AND keeper_id = ?
+                        ");
+                        $edit_stmt->bind_param(
+                            "isssddiiiiiiisii",
+                            $target_property_id,
+                            $title, $purpose, $furnish,
+                            $monthly_rent, $assoc_dues,
+                            $advance_months, $deposit_months, $no_tenant,
+                            $water_included, $electricity_included, $wifi_included, $is_long_term,
+                            $description, $listing_id, $keeper_id
+                        );
+                        $edit_stmt->execute();
+                        $edit_stmt->close();
+
+                        if (!empty($valid_new_files)) {
+                            // Check if listing currently has any primary photo
+                            $chk_stmt = $conn->prepare("SELECT COUNT(*) AS cnt FROM listing_photo WHERE listing_id = ? AND is_primary = 1");
+                            $chk_stmt->bind_param("i", $listing_id);
+                            $chk_stmt->execute();
+                            $has_primary = ((int)$chk_stmt->get_result()->fetch_assoc()['cnt']) > 0;
+                            $chk_stmt->close();
+
+                            $stmt_photo = $conn->prepare("
+                                INSERT INTO listing_photo (listing_id, image_url, is_primary)
+                                VALUES (?, ?, ?)
+                            ");
+
+                            foreach ($valid_new_files as $idx => $file) {
+                                $r2_key = uploadToR2($file['tmp_name'], 'listings', $file['ext'], $file['mime']);
+                                if ($r2_key === false) {
+                                    throw new Exception("Failed to upload new photo #" . ($idx + 1) . " to cloud storage.");
+                                }
+                                $uploaded_keys[] = $r2_key;
+
+                                $is_primary = (!$has_primary && $idx === 0) ? 1 : 0;
+                                $stmt_photo->bind_param("isi", $listing_id, $r2_key, $is_primary);
+                                $stmt_photo->execute();
+                            }
+                            $stmt_photo->close();
+                        }
+
+                        $conn->commit();
+                        $added_note = !empty($uploaded_keys) ? " (" . count($uploaded_keys) . " new photo(s) uploaded)" : "";
+                        $message = "Listing #{$listing_id} updated successfully{$added_note}.";
+                    } catch (Exception $e) {
+                        $conn->rollback();
+                        foreach ($uploaded_keys as $key) {
+                            deleteFromR2($key);
+                        }
+                        $error = "Failed to save listing changes: " . $e->getMessage();
+                    }
+                }
+            }
+        }
+
+        // ACTION C: Set a Photo as Primary Cover
+        if ($action === 'set_primary_photo') {
+            $photo_id = (int) ($_POST['photo_id'] ?? 0);
+
+            $p_stmt = $conn->prepare("SELECT photo_id FROM listing_photo WHERE photo_id = ? AND listing_id = ?");
+            $p_stmt->bind_param("ii", $photo_id, $listing_id);
+            $p_stmt->execute();
+            $target_photo = $p_stmt->get_result()->fetch_assoc();
+            $p_stmt->close();
+
+            if (!$target_photo) {
+                $error = "Photo not found for this listing.";
+            } else {
+                $conn->begin_transaction();
+                try {
+                    $reset_stmt = $conn->prepare("UPDATE listing_photo SET is_primary = 0 WHERE listing_id = ?");
+                    $reset_stmt->bind_param("i", $listing_id);
+                    $reset_stmt->execute();
+                    $reset_stmt->close();
+
+                    $set_stmt = $conn->prepare("UPDATE listing_photo SET is_primary = 1 WHERE photo_id = ? AND listing_id = ?");
+                    $set_stmt->bind_param("ii", $photo_id, $listing_id);
+                    $set_stmt->execute();
+                    $set_stmt->close();
+
+                    $conn->commit();
+                    $message = "Cover photo updated.";
+                } catch (Exception $e) {
+                    $conn->rollback();
+                    $error = "Failed to update cover photo.";
+                }
+            }
+        }
+
+        // ACTION D: Delete a Photo (DB + Cloudflare R2 Cleanup)
+        if ($action === 'delete_photo') {
+            $photo_id = (int) ($_POST['photo_id'] ?? 0);
+
+            $cnt_stmt = $conn->prepare("SELECT COUNT(*) AS total FROM listing_photo WHERE listing_id = ?");
+            $cnt_stmt->bind_param("i", $listing_id);
+            $cnt_stmt->execute();
+            $photo_count = (int) $cnt_stmt->get_result()->fetch_assoc()['total'];
+            $cnt_stmt->close();
+
+            if ($photo_count <= 1) {
+                $error = "A listing must keep at least one photo. Upload a new photo before deleting this one.";
+            } else {
+                $p_stmt = $conn->prepare("SELECT image_url, is_primary FROM listing_photo WHERE photo_id = ? AND listing_id = ?");
+                $p_stmt->bind_param("ii", $photo_id, $listing_id);
+                $p_stmt->execute();
+                $target_photo = $p_stmt->get_result()->fetch_assoc();
+                $p_stmt->close();
+
+                if (!$target_photo) {
+                    $error = "Photo not found for this listing.";
+                } else {
+                    $del_stmt = $conn->prepare("DELETE FROM listing_photo WHERE photo_id = ? AND listing_id = ?");
+                    $del_stmt->bind_param("ii", $photo_id, $listing_id);
+
+                    if ($del_stmt->execute()) {
+                        $del_stmt->close();
+                        // Remove object from Cloudflare R2 (or local fallback if legacy)
+                        deleteFromR2($target_photo['image_url']);
+
+                        // If deleted photo was primary, promote the earliest remaining photo
+                        if ((int)$target_photo['is_primary'] === 1) {
+                            $promo_stmt = $conn->prepare("
+                                UPDATE listing_photo 
+                                SET is_primary = 1 
+                                WHERE listing_id = ? 
+                                ORDER BY photo_id ASC 
+                                LIMIT 1
+                            ");
+                            $promo_stmt->bind_param("i", $listing_id);
+                            $promo_stmt->execute();
+                            $promo_stmt->close();
+                        }
+                        $message = "Photo deleted.";
+                    } else {
+                        $del_stmt->close();
+                        $error = "Failed to delete photo.";
+                    }
+                }
             }
         }
     }
@@ -132,14 +352,29 @@ $my_listings = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $stmt->close();
 
 // Check if Keeper clicked "Edit" on a specific listing (?edit=ID)
-$edit_id      = isset($_GET['edit']) ? (int) $_GET['edit'] : 0;
-$editing_item = null;
+$edit_id        = isset($_GET['edit']) ? (int) $_GET['edit'] : 0;
+$editing_item   = null;
+$editing_photos = [];
+
 if ($edit_id > 0) {
     foreach ($my_listings as $item) {
         if ((int)$item['listing_id'] === $edit_id && $item['status'] !== 'Taken Down') {
             $editing_item = $item;
             break;
         }
+    }
+
+    if ($editing_item) {
+        $ep_stmt = $conn->prepare("
+            SELECT photo_id, image_url, is_primary 
+            FROM listing_photo 
+            WHERE listing_id = ? 
+            ORDER BY is_primary DESC, photo_id ASC
+        ");
+        $ep_stmt->bind_param("i", $edit_id);
+        $ep_stmt->execute();
+        $editing_photos = $ep_stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $ep_stmt->close();
     }
 }
 ?>
@@ -180,8 +415,21 @@ if ($edit_id > 0) {
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
         label { display: block; font-size: 13px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; }
         input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
+        input[readonly], select:disabled { background: #f9fafb; color: #4b5563; cursor: not-allowed; }
         .checkbox-row { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px; }
         .checkbox-row label { font-weight: normal; display: flex; align-items: center; gap: 6px; margin: 0; }
+
+        /* Photo Manager Grid inside Edit Panel */
+        .photo-manager { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+        .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 10px; }
+        .photo-tile { border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; background: #f9fafb; display: flex; flex-direction: column; gap: 6px; }
+        .photo-tile img { width: 100%; height: 115px; object-fit: cover; border-radius: 4px; background: #e5e7eb; }
+        .photo-badge { font-size: 11px; font-weight: bold; color: #065f46; background: #d1fae5; padding: 2px 6px; border-radius: 4px; text-align: center; }
+        .btn-mini { width: 100%; padding: 5px; font-size: 12px; border-radius: 4px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-weight: bold; }
+        .btn-mini:hover { background: #f3f4f6; }
+        .btn-mini-danger { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+        .btn-mini-danger:hover { background: #fee2e2; }
+        .btn-mini-danger:disabled { opacity: 0.45; cursor: not-allowed; }
     </style>
 </head>
 <body>
@@ -212,14 +460,60 @@ if ($edit_id > 0) {
 
     <!-- EDIT FORM (Appears when ?edit=listing_id is clicked) -->
     <?php if ($editing_item): ?>
+        <?php $selected_prop_name = $_POST['property_name'] ?? $editing_item['property_name']; ?>
         <div class="edit-panel">
             <div style="display:flex; justify-content:space-between; align-items:center;">
                 <h3 style="margin:0;">Editing: <?= htmlspecialchars($editing_item['title']) ?></h3>
                 <a href="my_listings.php" style="color:#6b7280; font-size:13px;">Cancel Edit ✕</a>
             </div>
-            <form method="POST" action="my_listings.php">
+
+            <form id="editListingForm" method="POST" action="my_listings.php?edit=<?= (int)$editing_item['listing_id'] ?>" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="edit_listing">
-                <input type="hidden" name="listing_id" value="<?= $editing_item['listing_id'] ?>">
+                <input type="hidden" name="listing_id" value="<?= (int)$editing_item['listing_id'] ?>">
+
+                <div class="grid-2">
+                    <div>
+                        <label>Property / Street Location *</label>
+                        <select name="property_name" id="editPropertySelect" required onchange="syncEditLocationFields()">
+                            <option value="">-- Select Building or Street --</option>
+                            <optgroup label="Condominiums">
+                                <?php foreach ($allowed_condos as $locName => $locMeta): ?>
+                                    <option value="<?= htmlspecialchars($locName) ?>"
+                                            data-address="<?= htmlspecialchars($locMeta['address']) ?>"
+                                            data-type="<?= (int) $locMeta['type_id'] ?>"
+                                            <?= ($selected_prop_name === $locName) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($locName) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                            <optgroup label="Streets">
+                                <?php foreach ($allowed_streets as $locName => $locMeta): ?>
+                                    <option value="<?= htmlspecialchars($locName) ?>"
+                                            data-address="<?= htmlspecialchars($locMeta['address']) ?>"
+                                            data-type="<?= (int) $locMeta['type_id'] ?>"
+                                            <?= ($selected_prop_name === $locName) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($locName) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Housing Type (Auto-assigned)</label>
+                        <select id="editHousingTypeSelect" disabled>
+                            <option value="">-- Auto-filled from location --</option>
+                            <?php foreach ($housing_types as $ht): ?>
+                                <?php $ht_id = (int) $ht['type_id']; ?>
+                                <option value="<?= $ht_id ?>">
+                                    <?= htmlspecialchars($ht['housing_name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <label>Standardized Address</label>
+                <input type="text" id="editAddressPreview" readonly value="<?= htmlspecialchars($editing_item['property_address']) ?>">
 
                 <label>Listing Title *</label>
                 <input type="text" name="title" value="<?= htmlspecialchars($editing_item['title']) ?>" required>
@@ -278,8 +572,50 @@ if ($edit_id > 0) {
                 <label>Description</label>
                 <textarea name="description" rows="3"><?= htmlspecialchars($editing_item['description']) ?></textarea>
 
-                <button type="submit" class="btn-primary" style="margin-top:16px;">Save Changes</button>
+                <label style="margin-top:14px;">Add More Room Photos (Optional — JPG, PNG, WEBP, max 5MB each)</label>
+                <input type="file" name="new_photos[]" accept=".jpg,.jpeg,.png,.webp" multiple>
             </form>
+
+            <!-- EXISTING PHOTOS MANAGER -->
+            <div class="photo-manager">
+                <strong style="font-size:14px;">Current Room Photos (<?= count($editing_photos) ?>)</strong>
+                <?php if (empty($editing_photos)): ?>
+                    <p style="font-size:13px; color:#6b7280; margin:6px 0 0;">No photos uploaded yet. Use the file picker above to add photos.</p>
+                <?php else: ?>
+                    <div class="photo-grid">
+                        <?php foreach ($editing_photos as $ep): ?>
+                            <?php
+                                $signed_ep = getR2SignedUrl($ep['image_url'], '+60 minutes');
+                                $ep_src    = !empty($signed_ep) ? $signed_ep : 'https://via.placeholder.com/170x115?text=Unavailable';
+                            ?>
+                            <div class="photo-tile">
+                                <img src="<?= htmlspecialchars($ep_src) ?>" alt="Room Photo">
+
+                                <?php if ((int)$ep['is_primary'] === 1): ?>
+                                    <span class="photo-badge">★ Primary Cover</span>
+                                <?php else: ?>
+                                    <form method="POST" action="my_listings.php?edit=<?= (int)$editing_item['listing_id'] ?>" style="margin:0;">
+                                        <input type="hidden" name="action" value="set_primary_photo">
+                                        <input type="hidden" name="listing_id" value="<?= (int)$editing_item['listing_id'] ?>">
+                                        <input type="hidden" name="photo_id" value="<?= (int)$ep['photo_id'] ?>">
+                                        <button type="submit" class="btn-mini">Set as Cover</button>
+                                    </form>
+                                <?php endif; ?>
+
+                                <form method="POST" action="my_listings.php?edit=<?= (int)$editing_item['listing_id'] ?>" style="margin:0;" onsubmit="return confirm('Delete this photo permanently?');">
+                                    <input type="hidden" name="action" value="delete_photo">
+                                    <input type="hidden" name="listing_id" value="<?= (int)$editing_item['listing_id'] ?>">
+                                    <input type="hidden" name="photo_id" value="<?= (int)$ep['photo_id'] ?>">
+                                    <button type="submit" class="btn-mini btn-mini-danger" <?= count($editing_photos) <= 1 ? 'disabled title="At least one photo is required"' : '' ?>>
+                                        Delete Photo
+                                    </button>
+                                </form>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <button type="submit" form="editListingForm" class="btn-primary" style="margin-top:20px; width:100%;">Save Changes</button>
         </div>
     <?php endif; ?>
 
@@ -292,7 +628,8 @@ if ($edit_id > 0) {
     <?php else: ?>
         <?php foreach ($my_listings as $row): ?>
             <?php
-                $photo = !empty($row['cover_photo']) ? $row['cover_photo'] : 'https://via.placeholder.com/220x150?text=No+Photo';
+                $signed_cover = !empty($row['cover_photo']) ? getR2SignedUrl($row['cover_photo'], '+60 minutes') : null;
+                $photo = !empty($signed_cover) ? $signed_cover : 'https://via.placeholder.com/220x150?text=No+Photo';
                 $status_class = ($row['status'] === 'Taken Down') ? 'status-Taken' : 'status-' . $row['status'];
             ?>
             <div class="listing-card">
@@ -319,14 +656,14 @@ if ($edit_id > 0) {
                 </div>
 
                 <div class="actions-col">
-                    <a href="room_details.php?id=<?= $row['listing_id'] ?>" class="btn-outline">View Public Page</a>
+                    <a href="room_details.php?id=<?= (int)$row['listing_id'] ?>" class="btn-outline">View Public Page</a>
 
                     <?php if ($row['status'] !== 'Taken Down'): ?>
-                        <a href="my_listings.php?edit=<?= $row['listing_id'] ?>" class="btn-outline">Edit Details</a>
+                        <a href="my_listings.php?edit=<?= (int)$row['listing_id'] ?>" class="btn-outline">Edit Details & Photos</a>
 
                         <form method="POST" style="margin:0;">
                             <input type="hidden" name="action" value="update_status">
-                            <input type="hidden" name="listing_id" value="<?= $row['listing_id'] ?>">
+                            <input type="hidden" name="listing_id" value="<?= (int)$row['listing_id'] ?>">
                             <select name="new_status" style="margin-bottom:6px;">
                                 <option value="Available" <?= $row['status'] === 'Available' ? 'selected' : '' ?>>Available</option>
                                 <option value="Occupied" <?= $row['status'] === 'Occupied' ? 'selected' : '' ?>>Occupied</option>
@@ -345,5 +682,20 @@ if ($edit_id > 0) {
     <?php endif; ?>
 </div>
 
+<script>
+function syncEditLocationFields() {
+    const select = document.getElementById('editPropertySelect');
+    const preview = document.getElementById('editAddressPreview');
+    const housingSelect = document.getElementById('editHousingTypeSelect');
+    if (!select) return;
+
+    const selectedOption = select.options[select.selectedIndex];
+    preview.value = selectedOption ? (selectedOption.getAttribute('data-address') || '') : '';
+    housingSelect.value = selectedOption ? (selectedOption.getAttribute('data-type') || '') : '';
+}
+syncEditLocationFields();
+</script>
+
+<?php include 'chatbot_widget.php'; ?>
 </body>
 </html>
