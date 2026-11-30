@@ -3,9 +3,21 @@
 All notable features, fixes, and architectural updates for **Hive** are documented in this file.
 
 ## [Unreleased]
-* Roommate finder and compatibility matching module.
+* Terms and Conditions
 
 ---
+
+## [0.4.0] - 2026-11-30
+
+### Added
+- **Beestie Roommate Finder & Onboarding Flow (`beestie.php`):** Implemented a two-step Seeker-only roommate matching module (`user_code = 1`) featuring a mandatory public profile setup screen with a Netflix-style preset avatar picker (`avatar_id`), monthly budget share range (`budget_min` / `budget_max`), preferred roommate sex (`Any`, `Male`, `Female`, `Non-binary/Other`), bio description, and visibility toggle before entering the Active Roommate Seekers Hub.
+- **Bidirectional Roommate Filtering (`beestie.php`):** Added directory search and filtering by overlapping budget ranges, roommate sex, ID verification status, keyword search, and mutual sex preference compatibility (`mutual_only`).
+- **Direct Beestie Messaging Integration (`beestie.php`, `chat.php`):** Added a `start_beestie_chat` handler that creates or reuses direct `chat_thread` conversations (`listing_id IS NULL`) between Seekers without exposing personal email addresses or contact numbers, complete with Beestie preset avatar badges and offline Brevo email notifications (`Beestie Roommate Match`).
+
+### Changed
+- **Finalized Standardized Sta. Mesa Location Whitelist (`post_listing.php`, `my_listings.php`, `hives_hub.php`):** Updated the 7-location whitelist across listing creation, editing, and hub search filters to `El Pueblo Condominium`, `Futura Centro`, `Silk Residences`, `Covent Garden`, `Maui Oasis` (`type_id = 2`), and `Anonas Street`, `Teresa Street` (`type_id = 1`), with automatic housing type locking and address preview.
+- **Inclusive Gender Options (`user`, `roommate_profile`, `beestie.php`):** Updated `user.sex` and `roommate_profile.preferred_sex` `ENUM` columns and UI dropdowns to use `Non-binary/Other` in place of `Prefer not to say`.
+- **Database Schema Updates (`roommate_profile`, `chat_thread`, `property`):** Added `avatar_id` to `roommate_profile`, updated `chat_thread.listing_id` to allow `NULL` for direct Seeker-to-Seeker roommate chats, and aligned `property.name` `ENUM` values with the finalized 7 locations.
 
 ## [0.3.1] - 2026-11-30
 
