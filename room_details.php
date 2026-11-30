@@ -261,7 +261,7 @@ if (!empty($reviews)) {
             <a href="hives_hub.php" style="text-decoration:none; color:#d97706; font-weight:bold;">Back to Hives Hub</a>
         </div>
         <div>
-            <a href="chat.php" style="text-decoration:none; color:#374151; margin-right:14px;">Messages</a>
+            <?php include 'chat_notifier.php'; ?>
             <a href="settings.php" style="text-decoration:none; color:#374151; font-weight:bold;"><?= htmlspecialchars($_SESSION['first_name']) ?></a>
         </div>
     </div>

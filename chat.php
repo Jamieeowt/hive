@@ -4,6 +4,7 @@ require_once 'db_connect.php';
 require_once 'r2_storage.php';
 require_once 'config_secrets.php';
 require_once 'mailer.php';
+require_once 'beestie_access.php';
 
 // 1. Enforce login
 if (!isset($_SESSION['user_id'])) {
@@ -85,6 +86,32 @@ function getAuthorizedThread(mysqli $conn, int $thread_id, int $user_id): ?array
     $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
     return $row ?: null;
+}
+
+// 1B. GLOBAL UNREAD SUMMARY ENDPOINT (For Nav Badge & Sound Notifier across all pages)
+if (isset($_GET['ajax']) && $_GET['ajax'] === 'unread_summary') {
+    header('Content-Type: application/json; charset=utf-8');
+
+    $u_stmt = $conn->prepare("
+        SELECT
+            COUNT(cm.message_id) AS unread_total,
+            COALESCE(MAX(cm.message_id), 0) AS latest_msg_id
+        FROM chat_message cm
+        JOIN chat_thread ct ON cm.thread_id = ct.thread_id
+        WHERE (ct.seeker_id = ? OR ct.keeper_id = ?)
+          AND cm.sender_id != ?
+          AND cm.is_read = 0
+    ");
+    $u_stmt->bind_param("iii", $user_id, $user_id, $user_id);
+    $u_stmt->execute();
+    $res_u = $u_stmt->get_result()->fetch_assoc();
+    $u_stmt->close();
+
+    echo json_encode([
+        'unread_total'  => (int) ($res_u['unread_total'] ?? 0),
+        'latest_msg_id' => (int) ($res_u['latest_msg_id'] ?? 0)
+    ]);
+    exit();
 }
 
 // 2. AJAX POLLING ENDPOINT: Fetch new messages in active thread
@@ -406,6 +433,38 @@ if ($active_thread_id > 0) {
         .btn-listing-link:hover { background: #e5e7eb; }
 
         .messages-feed { flex: 1; overflow-y: auto; padding: 18px; background: #f9fafb; display: flex; flex-direction: column; gap: 10px; }
+
+        /* Community Conduct & Anti-Profanity Reminder at Start of Thread */
+        .chat-safety-banner {
+            align-self: center;
+            max-width: 88%;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 10px;
+            padding: 11px 15px;
+            margin-bottom: 6px;
+            text-align: center;
+            font-size: 12.5px;
+            color: #78350f;
+            line-height: 1.45;
+        }
+        .chat-safety-banner strong { color: #92400e; }
+        .chat-safety-banner a { color: #b45309; font-weight: bold; text-decoration: underline; }
+
+        .new-thread-prompt {
+            align-self: center;
+            max-width: 80%;
+            background: #ffffff;
+            border: 1px dashed #d1d5db;
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin: auto 0;
+            text-align: center;
+            color: #4b5563;
+            font-size: 13.5px;
+            line-height: 1.5;
+        }
+
         .msg-row { display: flex; flex-direction: column; max-width: 72%; }
         .msg-row.mine { align-self: flex-end; align-items: flex-end; }
         .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
@@ -428,6 +487,7 @@ if ($active_thread_id > 0) {
             .chat-shell { grid-template-columns: 1fr; height: auto; }
             .thread-sidebar { max-height: 240px; border-right: none; border-bottom: 1px solid #e5e7eb; }
             .messages-feed { min-height: 340px; max-height: 420px; }
+            .chat-safety-banner { max-width: 100%; }
         }
     </style>
 </head>
@@ -449,7 +509,7 @@ if ($active_thread_id > 0) {
             <?php elseif ($user_code === 3): ?>
                 <a href="admin_dashboard.php">Admin Dashboard</a>
             <?php endif; ?>
-            <a href="chat.php" class="active">Messages</a>
+            <?php include 'chat_notifier.php'; ?>
             <a href="settings.php"><strong><?= htmlspecialchars($_SESSION['first_name'] ?? 'Settings') ?></strong></a>
         </nav>
     </div>
@@ -609,12 +669,20 @@ if ($active_thread_id > 0) {
                 </div>
 
                 <div class="messages-feed" id="messagesFeed">
+                    <!-- Community Guidelines & Anti-Profanity Reminder (Pinned at start of thread) -->
+                    <div class="chat-safety-banner">
+                        <strong>Hive Community Reminder:</strong> Please keep conversations respectful and courteous. Profanity, harassment, hate speech, and scam solicitations are strictly prohibited under Hive's <a href="terms.php#terms" target="_blank">Terms &amp; Conditions</a> and may result in account suspension. Avoid sharing sensitive personal IDs or sending advance payments without viewing the unit first.
+                    </div>
+
                     <?php if (empty($active_messages)): ?>
-                        <div id="noMessagesPlaceholder" style="text-align:center; color:#6b7280; font-size:13.5px; margin:auto;">
+                        <div id="noMessagesPlaceholder" class="new-thread-prompt">
+                            <div style="font-weight:bold; color:#111827; margin-bottom:4px;">
+                                This is the start of your conversation with <?= htmlspecialchars($partner_name) ?>
+                            </div>
                             <?php if ($is_beestie_active): ?>
-                                Say hello to <strong><?= htmlspecialchars($partner_name) ?></strong>! Discuss your preferred listing, budget share, and room-hunting plans.
+                                Say hello and introduce yourself! Discuss your preferred listings, monthly budget share, study habits, and room-hunting plans.
                             <?php else: ?>
-                                Start the conversation about <strong><?= htmlspecialchars($active_thread['listing_title']) ?></strong>! Ask about room availability, viewing schedules, or house rules.
+                                Ask about <strong><?= htmlspecialchars($active_thread['listing_title']) ?></strong>—such as unit availability, ocular viewing schedules, utility details, or house rules.
                             <?php endif; ?>
                         </div>
                     <?php else: ?>
@@ -637,7 +705,7 @@ if ($active_thread_id > 0) {
                     <form class="chat-composer" id="chatForm" method="POST" action="chat.php?thread_id=<?= (int)$active_thread['thread_id'] ?>">
                         <input type="hidden" name="action" value="send_message">
                         <input type="hidden" name="thread_id" value="<?= (int)$active_thread['thread_id'] ?>">
-                        <textarea name="message_text" id="messageInput" rows="1" placeholder="Type your message..." maxlength="2000" required></textarea>
+                        <textarea name="message_text" id="messageInput" rows="1" placeholder="Type a respectful message..." maxlength="2000" required></textarea>
                         <button type="submit" class="btn-send" id="sendBtn">Send</button>
                     </form>
                 <?php else: ?>
@@ -753,8 +821,15 @@ if ($active_thread_id > 0) {
             if (!res.ok) return;
             var data = await res.json();
 
-            if (Array.isArray(data.messages)) {
-                data.messages.forEach(appendMessageRow);
+            if (Array.isArray(data.messages) && data.messages.length > 0) {
+                var hasIncoming = false;
+                data.messages.forEach(function(m) {
+                    if (!m.is_mine) hasIncoming = true;
+                    appendMessageRow(m);
+                });
+                if (hasIncoming && typeof window.playHiveChatSound === 'function') {
+                    window.playHiveChatSound();
+                }
             }
 
             if (data.last_seen_id) {

@@ -5,26 +5,37 @@ require_once 'turnstile_verify.php';
 require_once 'r2_storage.php';
 
 $message = "";
+$CURRENT_TERMS_VERSION = 'v1.0';
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $cf_token = $_POST['cf-turnstile-response'] ?? '';
     if (!verify_turnstile($cf_token)) {
         $message = "Security verification failed. Please complete the Cloudflare check and try again.";
+    } elseif (empty($_POST['accept_terms']) || $_POST['accept_terms'] !== '1') {
+        $message = "You must agree to the Terms & Conditions and Data Privacy Policy to register.";
     } else {
-        $user_code  = (int) $_POST['user_code']; // 1 = Seeker, 2 = Keeper
-        $username   = trim($_POST['username']);
-        $email      = trim($_POST['email']);
-        $password   = $_POST['password'];
-        $first_name = trim($_POST['first_name']);
-        $last_name  = trim($_POST['last_name']);
-        $contact_no = trim($_POST['contact_no']);
-        $sex        = $_POST['sex'];
+        $user_code  = (int) ($_POST['user_code'] ?? 0); // 1 = Seeker, 2 = Keeper
+        $username   = trim($_POST['username'] ?? '');
+        $email      = trim($_POST['email'] ?? '');
+        $password   = $_POST['password'] ?? '';
+        $first_name = trim($_POST['first_name'] ?? '');
+        $last_name  = trim($_POST['last_name'] ?? '');
+        $contact_no = trim($_POST['contact_no'] ?? '');
+        $sex        = trim($_POST['sex'] ?? '');
         $id_type    = null;
         $id_doc_url = null;
 
-        // Validate document upload for both Seekers (PUP COR) and Keepers (Valid ID)
-        if (in_array($user_code, [1, 2], true)) {
+        $allowed_sex = ['Female', 'Male', 'Non-binary/Other'];
+
+        if (!in_array($user_code, [1, 2], true)) {
+            $message = "Invalid account type selected.";
+        } elseif (!in_array($sex, $allowed_sex, true)) {
+            $message = "Invalid sex selection.";
+        } elseif (strlen($password) < 8) {
+            $message = "Password must be at least 8 characters long.";
+        } else {
+            // Validate document upload for both Seekers (PUP COR) and Keepers (Valid ID)
             if ($user_code === 2 && empty(trim($_POST['id_type'] ?? ''))) {
                 $message = "Please select a valid ID type.";
             } elseif (!isset($_FILES['id_document']) || $_FILES['id_document']['error'] !== UPLOAD_ERR_OK) {
@@ -68,13 +79,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $password_hash = password_hash($password, PASSWORD_DEFAULT);
 
             $stmt = $conn->prepare("
-                INSERT INTO user (user_code, username, email, password_hash, first_name, last_name, contact_no, sex, id_type, id_document_url, is_id_verified, account_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'Active')
+                INSERT INTO user (
+                    user_code, username, email, password_hash, first_name, last_name,
+                    contact_no, sex, id_type, id_document_url, is_id_verified,
+                    account_status, terms_accepted_at, terms_version
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'Active', NOW(), ?)
             ");
             $stmt->bind_param(
-                "isssssssss",
+                "issssssssss",
                 $user_code, $username, $email, $password_hash,
-                $first_name, $last_name, $contact_no, $sex, $id_type, $id_doc_url
+                $first_name, $last_name, $contact_no, $sex, $id_type, $id_doc_url,
+                $CURRENT_TERMS_VERSION
             );
 
             try {
@@ -108,7 +124,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <style>
         body { font-family: Arial, sans-serif; max-width: 460px; margin: 40px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
         label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; }
-        input, select { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        input:not([type="checkbox"]), select { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        input[type="checkbox"] { width: auto; flex-shrink: 0; margin-top: 3px; cursor: pointer; }
         button { margin-top: 20px; width: 100%; padding: 11px; background: #f59e0b; border: none; color: #fff; font-weight: bold; font-size: 15px; border-radius: 4px; cursor: pointer; }
         button:hover { background: #d97706; }
         .error { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 4px; margin-bottom: 12px; font-size: 14px; }
@@ -146,11 +163,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <select name="sex" required>
             <option value="Female">Female</option>
             <option value="Male">Male</option>
-            <option value="Prefer not to say">Non-binary/Other</option>
+            <option value="Non-binary/Other">Non-binary/Other</option>
         </select>
 
         <label>Password</label>
-        <input type="password" name="password" required>
+        <input type="password" name="password" minlength="8" required>
 
         <!-- Dynamic Verification Section (Seeker COR vs. Keeper ID) -->
         <div class="verification-box">
@@ -171,7 +188,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 Accepted: JPG, PNG, or PDF (max 5MB). You can browse listings immediately after signing up, while messaging, reviewing, and reporting unlock once Admin verifies your COR.
             </div>
         </div>
+
         <div class="cf-turnstile" data-sitekey="<?= htmlspecialchars(CF_TURNSTILE_SITE_KEY) ?>" style="margin-top: 14px;"></div>
+
+        <label style="display:flex; align-items:flex-start; gap:8px; font-weight:normal; font-size:13px; margin-top:14px; cursor:pointer;">
+            <input type="checkbox" name="accept_terms" value="1" required>
+            <span>
+                I have read and agree to HIVE's
+                <a href="terms.php#terms" target="_blank" style="color:#d97706; font-weight:bold;">Terms &amp; Conditions</a>
+                and
+                <a href="terms.php#privacy" target="_blank" style="color:#d97706; font-weight:bold;">Data Privacy Policy (RA 10173)</a>,
+                and I consent to the verification of my uploaded ID / PUP COR.
+            </span>
+        </label>
+
         <button type="submit">Sign Up</button>
     </form>
     <p style="font-size: 14px; margin-top: 14px;">Already have an account? <a href="login.php">Log in here</a></p>
@@ -195,7 +225,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 idTypeSelect.required = false;
                 idTypeSelect.value = '';
                 docLabel.style.marginTop = '0';
-                docLabel.textContent = 'Upload PUP Certificate of Registration *';
+                docLabel.textContent = 'Upload PUP Certificate of Registration (COR) *';
                 docHint.textContent = 'Accepted: JPG, PNG, or PDF (max 5MB). You can browse listings immediately after signing up, while messaging, reviewing, and reporting unlock once an administrator verifies your COR.';
             }
         }

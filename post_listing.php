@@ -2,6 +2,7 @@
 session_start();
 require_once 'db_connect.php';
 require_once 'r2_storage.php';
+require_once 'beestie_access.php';
 
 // 1. Restrict access strictly to Keepers (user_code = 2)
 if (!isset($_SESSION['user_id']) || (int)$_SESSION['user_code'] !== 2) {
