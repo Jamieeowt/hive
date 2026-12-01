@@ -19,7 +19,7 @@ export default function HiveButton({
         flex h-12 items-center justify-center gap-2
         rounded-xl border border-[#B8750D]
         bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312]
-        px-5 font-bold text-[#1A141A]
+        px-5 font-manrope font-bold text-[#1A141A]
         shadow-[0_4px_0_#8E5915,0_6px_8px_rgba(80,45,0,0.20)]
         transition-all duration-200
         hover:-translate-y-0.5

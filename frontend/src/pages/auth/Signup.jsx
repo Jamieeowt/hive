@@ -4,6 +4,9 @@ import AuthLayout from "../../components/AuthLayout";
 import AuthInput from "../../components/AuthInput";
 import HiveButton from "../../components/HiveButton";
 import { playButtonSound } from "../../utils/buttonSound";
+import TermsModal from "../../components/TermsModal";
+import TurnstileWidget from "../../components/TurnstileWidget";
+import { LoaderCircle } from "lucide-react";
 
 export default function Signup() {
   const [accountType, setAccountType] = useState("");
@@ -11,6 +14,10 @@ export default function Signup() {
   const [corFile, setCorFile] = useState(null);
   const [errors, setErrors] = useState({});
   const [showSuccess, setShowSuccess] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileError, setTurnstileError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   function handleAccountTypeChange(event) {
     const selectedType = event.target.value;
@@ -58,6 +65,10 @@ export default function Signup() {
     if (!termsAccepted) {
       newErrors.terms_accepted =
         "Please agree to the Terms & Conditions and Data Privacy Policy.";
+    }
+
+    if (!turnstileToken) {
+      newErrors.turnstile = "Please complete the security verification.";
     }
 
     if (!accountType) {
@@ -143,7 +154,7 @@ export default function Signup() {
   }
 
   const selectClass = (hasError) =>
-    `h-11 w-full rounded-xl border bg-[#FFFCF5] px-3.5 text-sm text-[#423738] caret-[#F4B315] outline-none transition-all duration-200 ${
+    `font-manrope h-11 w-full rounded-xl border bg-[#FFFCF5] px-3.5 text-sm text-[#423738] caret-[#F4B315] outline-none transition-all duration-200 ${
       hasError
         ? "border-red-500 ring-2 ring-red-500/20 ring-offset-1"
         : "border-[#D3AF85]/50 focus:border-[#F4B315] focus:ring-2 focus:ring-[#F4B315]/40 focus:ring-offset-1"
@@ -160,11 +171,35 @@ export default function Signup() {
             Already have an account?{" "}
             <Link
               to="/"
-              className="font-bold text-[#8E5915] hover:text-[#E59312] hover:underline"
+              className="font-bold underline text-[#8E5915] hover:text-[#E59312]"
             >
               Log in here
             </Link>
           </>
+        }
+        siteFooter={
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+            <span className="font-semibold">© HIVE (2026)</span>
+
+            <span aria-hidden="true">•</span>
+
+            <a
+              href="mailto:hive1N.pup@gmail.com"
+              className="font-semibold transition-colors hover:text-[#E59312] hover:underline"
+            >
+              hive1N.pup@gmail.com
+            </a>
+
+            <span aria-hidden="true">•</span>
+
+            <button
+              type="button"
+              onClick={() => setShowTerms(true)}
+              className="font-semibold transition-colors hover:text-[#E59312] hover:underline"
+            >
+              Terms & Conditions and Data Privacy Policy
+            </button>
+          </div>
         }
       >
         <form
@@ -271,6 +306,7 @@ export default function Signup() {
               </option>
               <option value="Female">Female</option>
               <option value="Male">Male</option>
+              <option value="Non-binary/Other">Non-binary/Other</option>
               <option value="Prefer not to say">Prefer not to say</option>
             </select>
 
@@ -294,13 +330,13 @@ export default function Signup() {
           {accountType === "seeker" && (
             <div className="flex flex-col gap-4 rounded-xl border border-[#D3AF85]/50 bg-[#FFFCF5] p-4">
               <div>
-                <h3 className="font-poppins text-base font-bold text-[#8E5915]">
+                <h3 className="font-barlow text-base font-bold text-[#8E5915]">
                   Seeker Verification
                 </h3>
 
                 <p className="font-manrope mt-1 text-xs leading-5 text-[#8A7C76]">
-                  Please upload your Certificate of Registration (COR) to verify
-                  your status as a student.
+                  Please upload your Certificate of Registration (COR) or
+                  Student ID to verify your status as a student.
                 </p>
               </div>
 
@@ -310,7 +346,7 @@ export default function Signup() {
                   htmlFor="cor_file"
                   className="text-sm font-semibold text-[#423738]"
                 >
-                  Upload Certificate of Registration
+                  Upload Certificate of Registration (COR) or Student ID
                 </label>
 
                 <label
@@ -359,7 +395,7 @@ export default function Signup() {
                 )}
 
                 <p className="font-manrope text-[11px] leading-5 text-[#8A7C76]">
-                  Ensure your COR is clear and readable.
+                  Ensure your COR or ID is clear and readable.
                 </p>
               </div>
             </div>
@@ -369,7 +405,7 @@ export default function Signup() {
           {accountType === "keeper" && (
             <div className="flex flex-col gap-4 rounded-xl border border-[#D3AF85]/50 bg-[#FFFCF5] p-4">
               <div>
-                <h3 className="font-poppins text-base font-bold text-[#8E5915]">
+                <h3 className="font-barlow text-base font-bold text-[#8E5915]">
                   Keeper Verification
                 </h3>
 
@@ -456,6 +492,11 @@ export default function Signup() {
                   className="hidden"
                   onChange={(event) => {
                     setIdFile(event.target.files?.[0] || null);
+
+                    setErrors((previousErrors) => ({
+                      ...previousErrors,
+                      valid_id_file: "",
+                    }));
                   }}
                 />
 
@@ -483,8 +524,9 @@ export default function Signup() {
 
           {/* terms and data privacy agreement checkbox */}
           <div className="flex flex-col gap-1.5">
-            <label className="flex cursor-pointer items-center gap-2.5">
+            <div className="flex items-start gap-2.5">
               <input
+                id="terms_accepted"
                 type="checkbox"
                 name="terms_accepted"
                 value="yes"
@@ -493,18 +535,20 @@ export default function Signup() {
                 aria-invalid={Boolean(errors.terms_accepted)}
               />
 
-              <span className="font-manrope text-xs leading-5 text-[#423738]">
-                I have read and agree to the{" "}
-                <span className="font-bold text-[#8E5915]">
-                  Terms & Conditions
-                </span>{" "}
-                and{" "}
-                <span className="font-bold text-[#8E5915]">
-                  Data Privacy Policy
-                </span>
+              <div className="font-manrope text-xs leading-5 text-[#423738]">
+                <label htmlFor="terms_accepted">
+                  I have read and agree to the{" "}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowTerms(true)}
+                  className="font-bold text-[#8E5915] hover:text-[#E59312] hover:underline"
+                >
+                  Terms & Conditions and Data Privacy Policy
+                </button>
                 .
-              </span>
-            </label>
+              </div>
+            </div>
 
             {errors.terms_accepted && (
               <p role="alert" className="text-xs text-red-600">
@@ -513,14 +557,48 @@ export default function Signup() {
             )}
           </div>
 
-          <HiveButton type="submit" className="cursor-pointer">
-            Create Account
-            <span className="text-xl">→</span>
+          {/* Cloudflare Turnstile */}
+          <div className="flex w-full flex-col gap-1.5">
+            <TurnstileWidget
+              onTokenChange={(token) => {
+                setTurnstileToken(token);
+
+                if (token) {
+                  setErrors((previousErrors) => ({
+                    ...previousErrors,
+                    turnstile: "",
+                  }));
+                }
+              }}
+              onError={setTurnstileError}
+            />
+
+            {(errors.turnstile || turnstileError) && (
+              <p
+                role="alert"
+                className="text-left text-xs font-medium text-red-600"
+              >
+                {turnstileError || errors.turnstile}
+              </p>
+            )}
+          </div>
+
+          <HiveButton type="submit" disabled={isLoading}>
+            {isLoading ? (
+              <>
+                <LoaderCircle className="h-5 w-5 animate-spin" />
+                Creating account...
+              </>
+            ) : (
+              "Create Account →"
+            )}
           </HiveButton>
         </form>
       </AuthLayout>
 
-      {/* once account is created */}
+      {showTerms && <TermsModal onClose={() => setShowTerms(false)} />}
+
+      {/* once account is successfully created */}
       {showSuccess && (
         <div
           className="fixed inset-0 z-100 flex items-center justify-center bg-[#1A141A]/60 px-5 py-8"
@@ -535,7 +613,7 @@ export default function Signup() {
 
             <h2
               id="success-title"
-              className="font-poppins mt-5 text-xl font-bold text-[#1A141A] sm:text-2xl"
+              className="font-barlow mt-5 text-xl font-bold text-[#1A141A] sm:text-2xl"
             >
               Account successfully created!
             </h2>

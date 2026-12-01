@@ -3,17 +3,19 @@ import beehive from "../assets/beehive.svg";
 import honeyDrips from "../assets/honeydrip.svg";
 import honeycombBg from "../assets/honeycomb-bg.jpg";
 import buildings from "../assets/buildings.svg";
+import pupPylon from "../assets/pup-pylon.svg";
 
 export default function AuthLayout({
   title,
   subtitle,
   children,
   footer,
+  siteFooter,
   isLogin = true,
 }) {
   return (
     <div className="relative flex min-h-svh flex-col overflow-x-hidden bg-[#FFF9E8] font-manrope text-[#1A141A]">
-      {/* yellow honeycomb bg */}
+      {/* Honeycomb background */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
@@ -22,11 +24,11 @@ export default function AuthLayout({
           backgroundRepeat: "repeat-y",
           backgroundSize: "100% auto",
           backgroundPosition: "top center",
-          opacity: 0.18,
+          opacity: 0.13,
         }}
       />
 
-      {/* honey dripping from top of screen (login/welcome page only) */}
+      {/* Top honey drips - login only */}
       {isLogin && (
         <img
           src={honeyDrips}
@@ -36,83 +38,137 @@ export default function AuthLayout({
         />
       )}
 
-      {/* main content */}
+      {/* Main content */}
       <main
-        className={`relative z-10 mx-auto w-full min-h-0 flex-1 px-4 sm:px-6 md:px-10 ${
+        className={`relative z-10 mx-auto flex min-h-0 w-full flex-1 px-4 sm:px-6 md:px-10 ${
           isLogin
-            ? "max-w-6xl grid grid-cols-1 items-center gap-6 pt-14 pb-4 sm:pt-16 sm:pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-8 lg:pt-12 lg:pb-2 xl:gap-12"
-            : "max-w-none flex items-center justify-center pt-12 pb-12 sm:pt-16 sm:pb-16"
+            ? "max-w-6xl grid grid-cols-1 items-center gap-5 pt-10 pb-2 sm:gap-6 sm:pt-12 sm:pb-3 lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-7 lg:pt-8 lg:pb-1 xl:gap-10"
+            : "max-w-none items-center justify-center pt-12 pb-12 sm:pt-16 sm:pb-16"
         }`}
       >
-        {/* login/welcome section */}
+        {/* Login welcome section */}
         {isLogin && (
-          <section className="relative mx-auto flex w-full max-w-lg translate-y-2 flex-col items-center text-center lg:translate-y-5 lg:items-start lg:text-left">
-            <p className="font-manrope text-s font-extrabold tracking-[0.4em] text-[#8E5915]">
-              WELCOME TO HIVE
+          <section className="relative mx-auto flex w-full max-w-lg flex-col items-center text-center">
+            <p className="font-manrope text-s font-extrabold tracking-[0.2em] text-[#8E5915]">
+              WELCOME TO
             </p>
 
-            <h1 className="font-poppins mt-3 text-3xl font-extrabold leading-tight text-[#1A141A] sm:text-4xl lg:text-4xl xl:text-5xl">
-              Find dormitories
-              <span className="block text-[#E59312]">near PUP Main.</span>
-            </h1>
+            {/* HIVE logo */}
+            <div className="mt-2 flex items-center justify-center gap-2">
+              <img
+                src={bee}
+                alt=""
+                aria-hidden="true"
+                className="h-12 w-12 object-contain sm:h-14 sm:w-14"
+              />
 
-            <p className="font-manrope mt-4 max-w-md text-sm leading-7 text-[#423738] sm:text-base">
-              Discover potential roommates with similar preferences and connect
-              with landlords using our secure chat system.
-            </p>
-
-            {/* buildings illustrations */}
-            <div className="flex h-28 w-full items-end justify-center gap-1 sm:h-32 lg:h-36">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <img
-                  key={index}
-                  src={buildings}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-full w-1/4 object-contain opacity-80 object-bottom"
-                />
-              ))}
+              <span className="font-cinzel text-4xl font-bold tracking-wide text-[#8E5915] sm:text-5xl">
+                HIVE
+              </span>
             </div>
 
-            {/* HIVE features summary */}
-            <div className="relative z-10 -mt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 lg:justify-start">
-              <div className="flex items-center gap-2">
-                <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#E59312] text-[10px] font-bold text-[#E59312]">
-                  ✓
-                </span>
-                <span className="font-manrope text-xs text-[#423738]">
-                  Completely free & legitimate
-                </span>
-              </div>
+            {/* HIVE slogan */}
+            <p className="mt-1 font-manrope text-sm italic text-[#70420F] sm:text-base">
+              "Find the place where you beelong."
+            </p>
 
-              <div className="flex items-center gap-2">
-                <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#E59312] text-[10px] font-bold text-[#E59312]">
-                  ✓
-                </span>
-                <span className="font-manrope text-xs text-[#423738]">
-                  Secure in-app messaging
-                </span>
-              </div>
+            <div className="relative mt-6">
+              <h1 className="font-barlow text-3xl font-extrabold leading-tight text-[#1A141A] sm:text-4xl lg:text-4xl xl:text-5xl">
+                Find dormitories
+                <span className="block text-[#C46F00]">near PUP Main.</span>
+              </h1>
 
-              <div className="flex items-center gap-2">
-                <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#E59312] text-[10px] font-bold text-[#E59312]">
-                  ✓
-                </span>
-                <span className="font-manrope text-xs text-[#423738]">
-                  AI assistant support
-                </span>
+              <img
+                src={bee}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-2 top-23 hidden h-7 w-7 -translate-y-1/2 animate-[beeFlying3_5.5s_ease-in-out_infinite] sm:block"
+              />
+            </div>
+
+            <p className="mt-3 max-w-md font-manrope text-sm leading-6 text-[#423738] sm:text-base">
+              Discover potential roommates with similar preferences and connect
+              with landlords using our secure chat feature.
+            </p>
+
+            {/* Buildings and PUP pylon */}
+            <div
+              className="mt-2 flex h-24 w-full items-end justify-center gap-1 sm:h-28 lg:h-32"
+              aria-hidden="true"
+            >
+              {/* Left buildings */}
+              <img
+                src={buildings}
+                alt=""
+                className="h-[82%] w-[18%] object-contain object-bottom opacity-80"
+              />
+
+              <img
+                src={buildings}
+                alt=""
+                className="h-[82%] w-[18%] object-contain object-bottom opacity-80"
+              />
+
+              {/* PUP pylon */}
+              <img
+                src={pupPylon}
+                alt=""
+                className="h-[90%] w-[13%] shrink-0 self-end object-contain object-bottom"
+              />
+
+              {/* Right buildings */}
+              <img
+                src={buildings}
+                alt=""
+                className="h-[82%] w-[18%] object-contain object-bottom opacity-80"
+              />
+
+              <img
+                src={buildings}
+                alt=""
+                className="h-[82%] w-[18%] object-contain object-bottom opacity-80"
+              />
+            </div>
+
+            {/* HIVE features and bee */}
+            <div className="relative mt-3 w-full">
+              <img
+                src={bee}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-7 hidden h-7 w-7 animate-[beeFlying1_5s_ease-in-out_infinite] sm:block"
+              />
+
+              {/* HIVE features */}
+              <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                {[
+                  "Completely free",
+                  "Verified landlords",
+                  "Legitimate listings",
+                  "Secure messaging feature",
+                  "BuzzBot AI assistant",
+                ].map((feature) => (
+                  <div key={feature} className="flex items-center gap-2">
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#8E5915] text-[10px] font-bold text-[#8E5915]">
+                      ✓
+                    </span>
+                    <span className="font-manrope text-xs text-[#423738]">
+                      {feature}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           </section>
         )}
 
-        {/* authentication card and flying bees */}
+        {/* Authentication card and flying bees */}
         <section
           className={`relative mx-auto w-full ${
             isLogin ? "max-w-110" : "max-w-140"
           }`}
         >
-          {/* flying bees */}
+          {/* Flying bees */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-30 hidden sm:block"
@@ -132,19 +188,7 @@ export default function AuthLayout({
             <img
               src={bee}
               alt=""
-              className="absolute -right-9 top-[35%] h-7 w-7 animate-[beeFlying3_5.5s_ease-in-out_infinite]"
-            />
-
-            <img
-              src={bee}
-              alt=""
-              className="absolute -left-9 top-[60%] h-7 w-7 animate-[beeFlying4_6s_ease-in-out_infinite]"
-            />
-
-            <img
-              src={bee}
-              alt=""
-              className="absolute -bottom-5 right-[40%] h-7 w-7 animate-[beeFlying5_7s_ease-in-out_infinite]"
+              className="absolute -bottom-2 right-40 h-7 w-7 animate-[beeFlying5_7s_ease-in-out_infinite]"
             />
 
             {!isLogin && (
@@ -152,27 +196,21 @@ export default function AuthLayout({
                 <img
                   src={bee}
                   alt=""
-                  className="absolute -top-12 right-[42%] h-6 w-6 animate-[beeFlying2_5.5s_ease-in-out_infinite]"
+                  className="absolute -left-10 top-[85%] h-6 w-6 animate-[beeFlying3_6s_ease-in-out_infinite]"
                 />
 
                 <img
                   src={bee}
                   alt=""
-                  className="absolute -left-12 top-[20%] h-6 w-6 animate-[beeFlying3_6s_ease-in-out_infinite]"
-                />
-
-                <img
-                  src={bee}
-                  alt=""
-                  className="absolute -right-12 bottom-[15%] h-6 w-6 animate-[beeFlying1_6.5s_ease-in-out_infinite]"
+                  className="absolute -right-2 bottom-[30%] h-6 w-6 animate-[beeFlying1_6.5s_ease-in-out_infinite]"
                 />
               </>
             )}
           </div>
 
-          {/* authentication card */}
+          {/* Authentication card */}
           <div className="relative z-10 overflow-hidden rounded-[25px] border border-[#8E5915]/20 bg-white shadow-[0_15px_45px_rgba(66,55,56,0.15)]">
-            {/* honey dripping on the topmost of auth card */}
+            {/* Card honey drips */}
             <img
               src={honeyDrips}
               alt=""
@@ -181,12 +219,12 @@ export default function AuthLayout({
             />
 
             <div
-              className={`relative z-10 px-5 pb-7 sm:px-8 ${
-                isLogin ? "pt-11" : "pt-13 sm:pt-18"
+              className={`relative z-10 px-5 sm:px-8 ${
+                isLogin ? "pb-6 pt-10 sm:pb-7" : "pb-8 pt-13 sm:pt-18"
               }`}
             >
-              <div className="mb-7 text-center">
-                <h2 className="font-poppins text-2xl font-extrabold text-[#1A141A] sm:text-3xl">
+              <div className="mb-5 text-center">
+                <h2 className="font-barlow text-2xl font-extrabold text-[#1A141A] sm:text-3xl">
                   {title}
                 </h2>
 
@@ -197,37 +235,55 @@ export default function AuthLayout({
 
               {children}
 
-              <div className="font-manrope mt-6 text-center text-xs text-[#423738] sm:text-sm">
+              {/* Existing account navigation footer */}
+              <div className="font-manrope mt-5 text-center text-xs text-[#423738] sm:text-sm">
                 {footer}
               </div>
             </div>
           </div>
+        </section>
 
-          {/* floating beehive - login page only */}
-          {isLogin && (
+        {/* Floating beehive and bee - login only */}
+        {isLogin && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-2 top-30 hidden lg:block"
+          >
             <img
               src={beehive}
-              alt="Beehive illustration"
-              className="pointer-events-none absolute left-1/2 top-full -mt-1 h-12 w-12 -translate-x-1/2 animate-[hiveSway_4s_ease-in-out_infinite] object-contain sm:h-12 sm:w-12 lg:h-14 lg:w-14 xl:w-25 xl:h-25"
+              alt=""
+              className="h-14 w-14 animate-[hiveSway_4s_ease-in-out_infinite] object-contain xl:h-25 xl:w-25"
             />
-          )}
-        </section>
+
+            <img
+              src={bee}
+              alt=""
+              className="absolute -right-2 -top-4 h-6 w-6 animate-[beeFlying2_5s_ease-in-out_infinite]"
+            />
+
+            <img
+              src={bee}
+              alt=""
+              className="absolute -left-3 top-5 h-6 w-6 animate-[beeFlying4_6s_ease-in-out_infinite]"
+            />
+
+            <img
+              src={bee}
+              alt=""
+              className="absolute left-18 top-18 h-6 w-6 animate-[beeFlying4_6s_ease-in-out_infinite]"
+            />
+          </div>
+        )}
       </main>
 
-      {/* footer logo and slogan */}
-      <footer className="relative z-10 flex w-full flex-col items-start px-5 pb-3 pt-1 sm:pb-4 lg:px-10">
-        <div className="flex items-center gap-2">
-          <img src={bee} alt="" className="h-8 w-8" />
-
-          <span className="font-berkshire text-2xl font-black tracking-wide text-[#8E5915]">
-            HIVE
-          </span>
-        </div>
-
-        <p className="font-manrope ml-10 mt-1 text-sm italic text-[#70420F]">
-          Find the place where you beelong.
-        </p>
-      </footer>
+      {/* Separate site footer */}
+      {siteFooter && (
+        <footer className="relative z-10 w-full px-4 pb-4 pt-2 text-center">
+          <div className="mx-auto max-w-6xl font-manrope text-[11px] text-[#70420F] sm:text-xs">
+            {siteFooter}
+          </div>
+        </footer>
+      )}
     </div>
   );
 }
