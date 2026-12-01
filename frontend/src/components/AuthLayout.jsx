@@ -38,10 +38,10 @@ export default function AuthLayout({
 
       {/* main content */}
       <main
-        className={`relative z-10 mx-auto flex w-full flex-1 items-center px-4 pt-14 sm:px-6 sm:pt-16 md:px-10 ${
+        className={`relative z-10 mx-auto w-full min-h-0 flex-1 px-4 sm:px-6 md:px-10 ${
           isLogin
-            ? "max-w-6xl grid-cols-1 grid items-center gap-6 pb-4 sm:pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-8 lg:pb-2 lg:pt-12 xl:gap-12"
-            : "max-w-none justify-center pb-12 pt-12 sm:pb-16 sm:pt-16"
+            ? "max-w-6xl grid grid-cols-1 items-center gap-6 pt-14 pb-4 sm:pt-16 sm:pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-8 lg:pt-12 lg:pb-2 xl:gap-12"
+            : "max-w-none flex items-center justify-center pt-12 pb-12 sm:pt-16 sm:pb-16"
         }`}
       >
         {/* login/welcome section */}
