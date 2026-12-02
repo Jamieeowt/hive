@@ -32,7 +32,7 @@ export default function AppLayout() {
 
       <main
         id="main-content"
-        className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8"
+        className="relative z-10 mx-auto min-h-0 w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8"
       >
         <Outlet />
       </main>
