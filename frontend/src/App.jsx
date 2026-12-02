@@ -9,6 +9,7 @@ import RoomDetails from "./pages/app/RoomDetails";
 import FindABeestie from "./pages/app/FindABeestie";
 import PostRoom from "./pages/app/PostRoom";
 import MyListings from "./pages/app/MyListings";
+import EditListing from "./pages/app/EditListing";
 import Messages from "./pages/app/Messages";
 import Settings from "./pages/app/Settings";
 
@@ -44,6 +45,10 @@ function App() {
           </Route>
           <Route element={<RoleRoute itemKey="my-listings" />}>
             <Route path="my-listings" element={<MyListings />} />
+            <Route
+              path="my-listings/:listingId/edit"
+              element={<EditListing />}
+            />
           </Route>
         </Route>
       </Routes>

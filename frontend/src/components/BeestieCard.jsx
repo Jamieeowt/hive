@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { MessageCircle, TriangleAlert } from "lucide-react";
 import HiveButton from "./HiveButton";
 import Tag from "./Tag";
@@ -12,7 +11,7 @@ const secondaryButtonClass =
 
 // One person in the Beestie Hub.  beestie = one item from mockBeesties.js
 export default function BeestieCard({ beestie }) {
-  const [showMessagingNotice, setShowMessagingNotice] = useState(false);
+  const navigate = useNavigate();
 
   const avatar = getAvatarById(beestie.avatarId);
   const nameId = `beestie-name-${beestie.id}`;
@@ -20,8 +19,18 @@ export default function BeestieCard({ beestie }) {
 
   function handleMessage() {
     playButtonSound();
-    // BACKEND PLACEHOLDER (Phase 5): open or create a chat with this Beestie.
-    setShowMessagingNotice(true);
+
+    navigate("/messages", {
+      state: {
+        beestie: {
+          userId: beestie.userId,
+          displayName: beestie.displayName,
+          role: beestie.status === "Sharer" ? "keeper" : "seeker",
+          isVerified: beestie.isVerified,
+          avatarKey: beestie.avatarId,
+        },
+      },
+    });
   }
 
   return (
@@ -97,16 +106,6 @@ export default function BeestieCard({ beestie }) {
           Message Beestie
           <span className="sr-only"> {beestie.displayName}</span>
         </HiveButton>
-
-        {showMessagingNotice && (
-          <p
-            role="status"
-            className="rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] p-3 font-manrope text-xs leading-5 text-[#8E5915]"
-          >
-            <span className="font-bold">Placeholder:</span> Messaging is coming
-            in Phase 5. This button will open a chat with {beestie.displayName}.
-          </p>
-        )}
 
         {isSharer && beestie.sharerListingId ? (
           <Link

@@ -166,14 +166,28 @@ function CheckboxItem({ label, checked, onChange }) {
 }
 
 // The "Post a Room / Bedspace Listing" form.
-//   onSubmit(listing) - async; called with clean data once everything is valid
-//   submitLabel       - text of the main button
-// Later, My Listings can reuse this form for "Edit Details & Photos".
+//   onSubmit(listing)   - async; called with clean data once everything is valid
+//   submitLabel         - text of the main button
+// Optional settings (Post a Room uses none of them; Edit Listing uses all):
+//   heading             - title at the top of the form
+//   submittingLabel     - button text while saving
+//   submitErrorMessage  - message shown if onSubmit fails
+//   initialValues       - starting values (see utils/listingFormValues.js)
+//   requirePhotos       - false = photos are optional (editing keeps old ones)
+//   photoNote           - small note shown above the photo picker
 export default function ListingForm({
   onSubmit,
   submitLabel = "Publish Room Listing",
+  heading = "Post a Room / Bedspace Listing",
+  submittingLabel = "Publishing...",
+  submitErrorMessage = "We could not publish your listing. Please try again.",
+  initialValues = null,
+  requirePhotos = true,
+  photoNote = "",
 }) {
-  const [values, setValues] = useState(DEFAULT_VALUES);
+  const [values, setValues] = useState(() =>
+    initialValues ? { ...DEFAULT_VALUES, ...initialValues } : DEFAULT_VALUES,
+  );
   const [photos, setPhotos] = useState([]);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -211,6 +225,8 @@ export default function ListingForm({
     setSubmitError("");
 
     const nextErrors = validate(values, photos);
+    // when editing, photos are optional (the old photos are kept)
+    if (!requirePhotos) delete nextErrors.photos;
     setErrors(nextErrors);
 
     const firstInvalid = FIELD_ORDER.find(([key]) => nextErrors[key]);
@@ -246,7 +262,7 @@ export default function ListingForm({
         photos: photos.map((photo) => photo.file),
       });
     } catch {
-      setSubmitError("We could not publish your listing. Please try again.");
+      setSubmitError(submitErrorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -259,7 +275,7 @@ export default function ListingForm({
       className="mx-auto flex w-full max-w-3xl flex-col gap-7 rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] p-4 shadow-[0_8px_24px_rgba(66,55,56,0.08)] sm:p-6"
     >
       <h2 className="font-barlow text-xl font-bold text-[#1A141A] sm:text-2xl">
-        Post a Room / Bedspace Listing
+        {heading}
       </h2>
 
       {/* 1. Property location */}
@@ -579,6 +595,12 @@ export default function ListingForm({
           4. Room Photos
         </h3>
 
+        {photoNote && (
+          <p className="rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] p-3 font-manrope text-xs leading-5 text-[#8E5915]">
+            {photoNote}
+          </p>
+        )}
+
         <PhotoUploader
           inputId="post-photos"
           photos={photos}
@@ -612,7 +634,7 @@ export default function ListingForm({
                 className="animate-spin"
                 aria-hidden="true"
               />
-              Publishing...
+              {submittingLabel}
             </>
           ) : (
             submitLabel

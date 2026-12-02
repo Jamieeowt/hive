@@ -77,3 +77,48 @@ export async function submitListing(listing) {
   await fakeDelay(900);
   return { ok: true };
 }
+
+// ----- My Listings -----
+
+// Backend (my_listings.php, action "update_status"): listing_id + new_status.
+// The Keeper may only choose Available, Occupied or Removed.
+// BACKEND PLACEHOLDER: nothing is saved here.
+export async function updateListingStatus({ listingId, status }) {
+  void listingId;
+  void status;
+  await fakeDelay(500);
+  return { ok: true };
+}
+
+// Backend (my_listings.php, action "edit_listing"): the same fields as Post a
+// Room. New photos are sent as files (multipart form data).
+// BACKEND PLACEHOLDER: nothing is saved here.
+export async function updateListing({ listingId, listing }) {
+  void listingId;
+  void listing;
+  await fakeDelay(800);
+  return { ok: true };
+}
+
+// ----- BuzzBot -----
+
+// Backend (chatbot_api.php): POST JSON { action: "send", message, csrf_token }
+// and the server answers { reply } or { error }. The server keeps the chat
+// history, so the frontend only sends the newest message.
+// BACKEND PLACEHOLDER: there is NO AI connection yet. This returns a clearly
+// labelled placeholder so nobody mistakes it for a real answer.
+export async function sendBuzzBotMessage({ message }) {
+  void message;
+  await fakeDelay(900);
+  return {
+    reply:
+      "Thanks for your message! 🐝 BuzzBot is not connected to the HIVE assistant yet, so I can't answer questions in this preview. Once the backend is connected, I'll be able to help with rooms, listings, verification, and chat.",
+  };
+}
+
+// Backend (chatbot_api.php): POST JSON { action: "clear", csrf_token }.
+// BACKEND PLACEHOLDER: nothing to clear on a server yet.
+export async function clearBuzzBotChat() {
+  await fakeDelay(100);
+  return { ok: true };
+}

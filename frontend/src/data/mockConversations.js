@@ -1,12 +1,8 @@
 // TEMPORARY MOCK DATA (Messages)
-// Shaped like the database tables chat_thread and chat_message:
-//   thread  -> thread_id, listing_id (empty for a "Beestie Roommate Match"),
-//              the two people, created_at
-//   message -> sender_id, message_text, sent_at, is_read
-// BACKEND PLACEHOLDER: replace getThreadsForUser() with an API call.
-// All names and messages are made up.
+// Shaped like the database tables chat_thread and chat_message.
+// listingId: null means this is a Beestie Roommate Match.
+// BACKEND PLACEHOLDER: replace mock data with API responses.
 
-// The ids of the first four match the mock users in data/mockUsers.js.
 const PEOPLE = {
   "mock-seeker-1": {
     id: "mock-seeker-1",
@@ -24,7 +20,7 @@ const PEOPLE = {
   },
   "mock-keeper-sharer-1": {
     id: "mock-keeper-sharer-1",
-    name: "keeper tester",
+    name: "keeper t.",
     role: "keeper",
     isVerified: true,
     avatarKey: "honey-bee",
@@ -50,12 +46,38 @@ const PEOPLE = {
     isVerified: true,
     avatarKey: "coffee-fueled",
   },
+  "mock-seeker-faith": {
+    id: "mock-seeker-faith",
+    name: "Kierstien F.",
+    role: "seeker",
+    isVerified: true,
+    avatarKey: "early-bird",
+  },
+  "mock-seeker-jenn": {
+    id: "mock-seeker-jenn",
+    name: "Jenn C.",
+    role: "seeker",
+    isVerified: true,
+    avatarKey: "pup-iskolar",
+  },
+  "mock-seeker-marco": {
+    id: "mock-seeker-marco",
+    name: "Marco L.",
+    role: "seeker",
+    isVerified: false,
+    avatarKey: "night-owl",
+  },
 };
+
+// Used when opening a Beestie conversation.
+export function getPersonById(userId) {
+  return PEOPLE[userId] ?? null;
+}
 
 const MOCK_THREADS = [
   {
     id: 101,
-    listingId: null, // Beestie Roommate Match
+    listingId: null,
     participantIds: ["mock-seeker-1", "mock-keeper-sharer-1"],
     createdAt: "2026-12-01T08:00:00",
     messages: [],
@@ -91,7 +113,7 @@ const MOCK_THREADS = [
   },
   {
     id: 103,
-    listingId: 1003, // about the listing "Bedspacer 4pax"
+    listingId: 1003,
     participantIds: ["mock-seeker-1", "mock-keeper-sharer-1"],
     createdAt: "2026-11-30T16:00:00",
     messages: [
@@ -113,7 +135,7 @@ const MOCK_THREADS = [
   },
   {
     id: 105,
-    listingId: 1002, // about "Futura Centro Female Bedspacer"
+    listingId: 1002,
     participantIds: ["mock-seeker-1", "mock-keeper-lessor-1"],
     createdAt: "2026-11-29T13:00:00",
     messages: [
@@ -135,7 +157,6 @@ const MOCK_THREADS = [
   },
 ];
 
-// Every conversation this person takes part in, with the people filled in.
 export function getThreadsForUser(userId) {
   return MOCK_THREADS.filter((thread) =>
     thread.participantIds.includes(userId),

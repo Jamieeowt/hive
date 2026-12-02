@@ -1,5 +1,6 @@
 import { Outlet } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import BuzzBotWidget from "../components/BuzzBotWidget";
 import DevRoleSwitcher from "../components/DevRoleSwitcher";
 import honeycombBg from "../assets/honeycomb-bg.jpg";
 
@@ -36,6 +37,9 @@ export default function AppLayout() {
       >
         <Outlet />
       </main>
+
+      {/* BuzzBot chat widget: shown on every page after login */}
+      <BuzzBotWidget />
 
       {/* TEMPORARY dev tool – delete this line when real login exists */}
       <DevRoleSwitcher />
