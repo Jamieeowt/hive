@@ -113,7 +113,7 @@ export default function Signup() {
 
     if (accountType === "seeker") {
       if (!corFile) {
-        newErrors.cor_file = "Please upload your Certificate of Registration.";
+        newErrors.cor_file = "Please upload your COR or Student ID.";
       } else {
         const allowedTypes = ["image/png", "image/jpeg", "application/pdf"];
 

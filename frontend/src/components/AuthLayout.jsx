@@ -28,14 +28,45 @@ export default function AuthLayout({
         }}
       />
 
-      {/* Top honey drips - login only */}
+      {/* Top honey drips and hanging beehive - login only */}
       {isLogin && (
-        <img
-          src={honeyDrips}
-          alt=""
+        <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-0 h-auto w-full max-h-32 object-fill sm:max-h-36 md:max-h-40 lg:max-h-44 xl:max-h-none"
-        />
+          className="pointer-events-none absolute left-0 top-0 z-0 w-full"
+        >
+          <img
+            src={honeyDrips}
+            alt=""
+            className="block h-auto max-h-32 w-full object-fill sm:max-h-36 md:max-h-40 lg:max-h-44 xl:max-h-none"
+          />
+
+          {/* Beehive attached to the second honey drip */}
+          <div className="absolute left-[13%] top-[52%] hidden sm:block">
+            <img
+              src={beehive}
+              alt=""
+              className="h-14 w-14 animate-[hiveSway_5s_ease-in-out_infinite] object-contain xl:h-25 xl:w-25"
+            />
+
+            <img
+              src={bee}
+              alt=""
+              className="absolute -right-2 -top-4 h-6 w-6 animate-[beeFlying2_5s_ease-in-out_infinite]"
+            />
+
+            <img
+              src={bee}
+              alt=""
+              className="absolute -left-3 top-5 h-6 w-6 animate-[beeFlying4_6s_ease-in-out_infinite]"
+            />
+
+            <img
+              src={bee}
+              alt=""
+              className="absolute left-18 top-18 h-6 w-6 animate-[beeFlying4_6s_ease-in-out_infinite]"
+            />
+          </div>
+        </div>
       )}
 
       {/* Main content */}
@@ -209,7 +240,7 @@ export default function AuthLayout({
           </div>
 
           {/* Authentication card */}
-          <div className="relative z-10 overflow-hidden rounded-[25px] border border-[#8E5915]/20 bg-white shadow-[0_15px_45px_rgba(66,55,56,0.15)]">
+          <div className="relative z-10 overflow-hidden rounded-[25px] border border-[#8E5915]/20 bg-white shadow-[0_10px_30px_rgba(180,110,0,0.3)]">
             {/* Card honey drips */}
             <img
               src={honeyDrips}
@@ -242,38 +273,6 @@ export default function AuthLayout({
             </div>
           </div>
         </section>
-
-        {/* Floating beehive and bee - login only */}
-        {isLogin && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-2 top-30 hidden lg:block"
-          >
-            <img
-              src={beehive}
-              alt=""
-              className="h-14 w-14 animate-[hiveSway_4s_ease-in-out_infinite] object-contain xl:h-25 xl:w-25"
-            />
-
-            <img
-              src={bee}
-              alt=""
-              className="absolute -right-2 -top-4 h-6 w-6 animate-[beeFlying2_5s_ease-in-out_infinite]"
-            />
-
-            <img
-              src={bee}
-              alt=""
-              className="absolute -left-3 top-5 h-6 w-6 animate-[beeFlying4_6s_ease-in-out_infinite]"
-            />
-
-            <img
-              src={bee}
-              alt=""
-              className="absolute left-18 top-18 h-6 w-6 animate-[beeFlying4_6s_ease-in-out_infinite]"
-            />
-          </div>
-        )}
       </main>
 
       {/* Separate site footer */}
