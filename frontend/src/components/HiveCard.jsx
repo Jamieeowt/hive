@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import { MapPin, Star } from "lucide-react";
+import { MapPin, Star, TriangleAlert } from "lucide-react";
 import HiveButton from "./HiveButton";
 import ListingImage from "./ListingImage";
 import Tag from "./Tag";
-import { formatPeso } from "../utils/formatters";
+import { formatPesoWhole } from "../utils/formatters";
 import { playButtonSound } from "../utils/buttonSound";
 
 // One listing card in the Hives Hub.
@@ -32,7 +32,14 @@ export default function HiveCard({ listing }) {
             {listing.purpose}
           </Tag>
           <Tag tone="beige">{property.housingType}</Tag>
-          {keeper.isVerified && <Tag tone="green">Verified Keeper</Tag>}
+          {keeper.isVerified ? (
+            <Tag tone="green">Verified Keeper</Tag>
+          ) : (
+            <Tag tone="red">
+              <TriangleAlert size={12} aria-hidden="true" className="mr-1" />
+              Unverified Keeper
+            </Tag>
+          )}
         </div>
 
         <h2
@@ -51,7 +58,7 @@ export default function HiveCard({ listing }) {
 
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <p className="font-barlow text-xl font-extrabold text-[#C46F00]">
-            {formatPeso(listing.monthlyRent)}{" "}
+            {formatPesoWhole(listing.monthlyRent)}{" "}
             <span className="font-manrope text-xs font-medium text-[#5A5248]">
               / mo
             </span>

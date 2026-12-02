@@ -23,17 +23,22 @@ function App() {
 
         {/* Pages after login: shared layout for Seekers and Keepers */}
         <Route element={<AppLayout />}>
+          {/* Always open (even when the account is not verified yet) */}
           <Route path="hives" element={<HivesHub />} />
           <Route path="hives/:listingId" element={<RoomDetails />} />
-          <Route path="messages" element={<Messages />} />
           <Route path="settings" element={<Settings />} />
 
-          {/* Seekers and Keeper Sharers only */}
+          {/* Locked until the account is verified */}
+          <Route element={<RoleRoute itemKey="messages" />}>
+            <Route path="messages" element={<Messages />} />
+          </Route>
+
+          {/* Seekers and Keeper Sharers only (also locked until verified) */}
           <Route element={<RoleRoute itemKey="beesties" />}>
             <Route path="beesties" element={<FindABeestie />} />
           </Route>
 
-          {/* Keepers only */}
+          {/* Keepers only (open even when unverified) */}
           <Route element={<RoleRoute itemKey="post-room" />}>
             <Route path="post-room" element={<PostRoom />} />
           </Route>

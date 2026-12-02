@@ -1,24 +1,72 @@
 import { useState, useEffect } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
-import { LogOut, Menu, X } from "lucide-react";
-import bee from "../assets/bee.svg";
+import { LogOut, Menu, X, Lock, TriangleAlert, BadgeCheck } from "lucide-react";
+import hiveLogo from "../assets/hive-logo.png";
 import { useSession } from "../context/session";
-import { getNavItemsForUser } from "../config/navItems";
+import { getNavItemsForUser, isItemLocked } from "../config/navItems";
+import { getUnverifiedLabel } from "../utils/permissions";
 import { playButtonSound } from "../utils/buttonSound";
 
-const desktopLinkClass = ({ isActive }) =>
-  `rounded-full px-3 py-2 font-manrope text-sm font-semibold transition-colors ${
-    isActive
-      ? "bg-[#F4B315]/25 text-[#8E5915]"
-      : "text-[#423738] hover:bg-[#FFF3D0] hover:text-[#8E5915]"
-  }`;
+const desktopLinkClass =
+  (locked) =>
+  ({ isActive }) =>
+    `rounded-full px-3 py-2 font-manrope text-sm font-semibold transition-colors ${
+      isActive
+        ? "bg-[#F4B315]/25 text-[#8E5915]"
+        : `${locked ? "text-[#5A5248]" : "text-[#423738]"} hover:bg-[#FFF3D0] hover:text-[#8E5915]`
+    }`;
 
-const mobileLinkClass = ({ isActive }) =>
-  `block rounded-xl px-4 py-3 font-manrope text-sm font-semibold transition-colors ${
-    isActive
-      ? "bg-[#F4B315]/25 text-[#8E5915]"
-      : "text-[#423738] hover:bg-[#FFF3D0] hover:text-[#8E5915]"
-  }`;
+const mobileLinkClass =
+  (locked) =>
+  ({ isActive }) =>
+    `block rounded-xl px-4 py-3 font-manrope text-sm font-semibold transition-colors ${
+      isActive
+        ? "bg-[#F4B315]/25 text-[#8E5915]"
+        : `${locked ? "text-[#5A5248]" : "text-[#423738]"} hover:bg-[#FFF3D0] hover:text-[#8E5915]`
+    }`;
+
+// Menu text, plus a padlock when the item is locked.
+function NavItemLabel({ item, locked }) {
+  return (
+    <>
+      {item.label}
+      {locked && (
+        <>
+          <Lock
+            size={13}
+            aria-hidden="true"
+            className="ml-1.5 inline-block align-[-1px]"
+          />
+          <span className="sr-only">
+            {" "}
+            (locked until your account is verified)
+          </span>
+        </>
+      )}
+    </>
+  );
+}
+
+// Green "Verified Keeper/Seeker" or a red warning badge when Unverified
+function RoleBadge({ user }) {
+  const unverifiedLabel = getUnverifiedLabel(user);
+
+  if (unverifiedLabel) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 font-manrope text-xs font-bold text-red-800">
+        <TriangleAlert size={12} aria-hidden="true" />
+        {unverifiedLabel}
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#4BB543]/15 px-2.5 py-1 font-manrope text-xs font-bold text-[#1F6B1A]">
+      <BadgeCheck size={12} aria-hidden="true" />
+      Verified {user.role === "keeper" ? "Keeper" : "Seeker"}
+    </span>
+  );
+}
 
 export default function Navbar() {
   const { user, logout } = useSession();
@@ -26,7 +74,6 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const items = getNavItemsForUser(user);
-  const roleLabel = user.role === "keeper" ? "Keeper" : "Seeker";
 
   // Let the Escape key close the mobile menu.
   useEffect(() => {
@@ -57,10 +104,10 @@ export default function Navbar() {
           className="flex shrink-0 items-center gap-2 rounded-lg"
         >
           <img
-            src={bee}
+            src={hiveLogo}
             alt=""
             aria-hidden="true"
-            className="h-8 w-8 object-contain"
+            className="h-11 w-11 object-contain sm:h-11 sm:w-11 lg:h-12 lg:w-12 xl:h-13 xl:w-13"
           />
           <span className="font-cinzel text-2xl font-bold tracking-wide text-[#8E5915]">
             HIVE
@@ -72,11 +119,18 @@ export default function Navbar() {
           aria-label="Main navigation"
           className="hidden items-center gap-1 lg:flex"
         >
-          {items.map((item) => (
-            <NavLink key={item.key} to={item.to} className={desktopLinkClass}>
-              {item.label}
-            </NavLink>
-          ))}
+          {items.map((item) => {
+            const locked = isItemLocked(user, item);
+            return (
+              <NavLink
+                key={item.key}
+                to={item.to}
+                className={desktopLinkClass(locked)}
+              >
+                <NavItemLabel item={item} locked={locked} />
+              </NavLink>
+            );
+          })}
         </nav>
 
         {/* Desktop user area */}
@@ -85,9 +139,7 @@ export default function Navbar() {
             <span className="hidden font-manrope text-sm font-semibold text-[#423738] xl:inline">
               {user.username}
             </span>
-            <span className="rounded-full bg-[#F4B315]/25 px-2.5 py-1 font-manrope text-xs font-bold text-[#8E5915]">
-              {roleLabel}
-            </span>
+            <RoleBadge user={user} />
           </div>
 
           <button
@@ -119,24 +171,25 @@ export default function Navbar() {
           id="mobile-menu"
           className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-[#D3AF85]/40 bg-[#FFFCF5] px-4 pb-4 pt-3 sm:px-6 lg:hidden"
         >
-          <p className="mb-2 flex items-center gap-2 px-4 font-manrope text-sm text-[#423738]">
+          <p className="mb-2 flex flex-wrap items-center gap-2 px-4 font-manrope text-sm text-[#423738]">
             <span className="font-semibold">{user.username}</span>
-            <span className="rounded-full bg-[#F4B315]/25 px-2.5 py-1 text-xs font-bold text-[#8E5915]">
-              {roleLabel}
-            </span>
+            <RoleBadge user={user} />
           </p>
 
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            {items.map((item) => (
-              <NavLink
-                key={item.key}
-                to={item.to}
-                className={mobileLinkClass}
-                onClick={() => setMenuOpen(false)}
-              >
-                {item.label}
-              </NavLink>
-            ))}
+            {items.map((item) => {
+              const locked = isItemLocked(user, item);
+              return (
+                <NavLink
+                  key={item.key}
+                  to={item.to}
+                  className={mobileLinkClass(locked)}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <NavItemLabel item={item} locked={locked} />
+                </NavLink>
+              );
+            })}
           </nav>
 
           <button

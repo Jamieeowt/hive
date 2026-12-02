@@ -1,5 +1,6 @@
 import bee from "../assets/bee.svg";
 import beehive from "../assets/beehive.svg";
+import hiveLogo from "../assets/hive-logo.png";
 import honeyDrips from "../assets/honeydrip.svg";
 import honeycombBg from "../assets/honeycomb-bg.jpg";
 import buildings from "../assets/buildings.svg";
@@ -87,10 +88,10 @@ export default function AuthLayout({
             {/* HIVE logo */}
             <div className="mt-2 flex items-center justify-center gap-2">
               <img
-                src={bee}
+                src={hiveLogo}
                 alt=""
                 aria-hidden="true"
-                className="h-12 w-12 object-contain sm:h-14 sm:w-14"
+                className="h-15 w-15 object-contain sm:h-15 sm:w-15 lg:h-18 lg:w-18 xl:h-20 xl:w-20"
               />
 
               <span className="font-cinzel text-4xl font-bold tracking-wide text-[#8E5915] sm:text-5xl">

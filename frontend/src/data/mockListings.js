@@ -37,7 +37,7 @@ export const MOCK_LISTINGS = [
     keeper: {
       id: "mock-keeper-other-1",
       name: "Dana Reyes",
-      isVerified: true,
+      isVerified: false,
       contactNo: "09123456782",
     },
   },
@@ -113,3 +113,8 @@ export const MOCK_LISTINGS = [
     },
   },
 ];
+
+// BACKEND PLACEHOLDER: replace with an API call like GET /listings/:id.
+export function getListingById(id) {
+  return MOCK_LISTINGS.find((listing) => listing.id === Number(id));
+}

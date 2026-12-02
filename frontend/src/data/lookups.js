@@ -99,3 +99,30 @@ export const REPORT_REASONS = [
   "Unit Already Occupied",
   "Inappropriate Content",
 ];
+
+export const REVIEW_RATING_OPTIONS = [
+  { value: "5", label: "5 ★ - Excellent" },
+  { value: "4", label: "4 ★ - Good" },
+  { value: "3", label: "3 ★ - Average" },
+  { value: "2", label: "2 ★ - Poor" },
+  { value: "1", label: "1 ★ - Terrible" },
+];
+
+export const RESIDENCY_OPTIONS = [
+  { value: "Current", label: "Current Tenant" },
+  { value: "Past", label: "Past Tenant" },
+];
+
+// Options for the Find a Beestie! pages.
+export const ROOMMATE_SEX_OPTIONS = [
+  { value: "Any", label: "Any (Open to All)" },
+  { value: "Female", label: "Female" },
+  { value: "Male", label: "Male" },
+  { value: "Non-binary/Other", label: "Non-binary/Other" },
+];
+
+export const BEESTIE_STATUS_OPTIONS = [
+  { value: "", label: "All (Seekers & Sharers)" },
+  { value: "Seeker", label: "Seekers only" },
+  { value: "Sharer", label: "Sharers only (Has Sharer Room)" },
+];

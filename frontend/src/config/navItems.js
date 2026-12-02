@@ -1,4 +1,9 @@
 // List that decides what each kind of user can see and open.
+//
+// roles                  - who gets this item at all.
+// keeperNeedsSharerListing - Keepers only get it if they posted as a Sharer.
+// requiresVerification   - the item is visible but LOCKED (padlock) until the
+//                          user's account is verified.
 export const NAV_ITEMS = [
   {
     key: "hives",
@@ -11,8 +16,8 @@ export const NAV_ITEMS = [
     label: "Find a Beestie!",
     to: "/beesties",
     roles: ["seeker", "keeper"],
-    // Keepers only get this if they posted a listing as a Sharer.
     keeperNeedsSharerListing: true,
+    requiresVerification: true,
   },
   {
     key: "post-room",
@@ -31,6 +36,7 @@ export const NAV_ITEMS = [
     label: "Messages",
     to: "/messages",
     roles: ["seeker", "keeper"],
+    requiresVerification: true,
   },
   {
     key: "settings",
@@ -44,6 +50,7 @@ export function findNavItem(key) {
   return NAV_ITEMS.find((item) => item.key === key);
 }
 
+// Does this kind of user get this item at all? (role rules only)
 export function canUserAccess(user, item) {
   if (!user || !item) return false;
   if (!item.roles.includes(user.role)) return false;
@@ -57,6 +64,12 @@ export function canUserAccess(user, item) {
   }
 
   return true;
+}
+
+// Is the item visible but locked because the account is not verified yet?
+export function isItemLocked(user, item) {
+  if (!user || !item) return false;
+  return Boolean(item.requiresVerification) && !user.isVerified;
 }
 
 export function getNavItemsForUser(user) {
