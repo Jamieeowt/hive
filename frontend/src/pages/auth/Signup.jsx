@@ -54,7 +54,8 @@ export default function Signup() {
     const lastName = getValue("last_name");
     const username = getValue("username");
     const email = getValue("email");
-    const contactNo = getValue("contact_no");
+    const contactNumber = getValue("contact_no");
+    const contactNo = `+63${contactNumber}`;
     const sex = getValue("sex");
     const password = String(formData.get("password") || "");
     const validIdType = getValue("valid_id_type");
@@ -95,10 +96,10 @@ export default function Signup() {
       newErrors.email = "Please enter a valid email address.";
     }
 
-    if (!contactNo) {
+    if (!contactNumber) {
       newErrors.contact_no = "Please enter your contact number.";
-    } else if (!/^\+?[0-9\s()-]{10,16}$/.test(contactNo)) {
-      newErrors.contact_no = "Please enter a valid contact number.";
+    } else if (!/^9\d{9}$/.test(contactNumber)) {
+      newErrors.contact_no = "Please enter a valid Philippine mobile number.";
     }
 
     if (!sex) {
@@ -276,14 +277,47 @@ export default function Signup() {
             error={errors.email}
           />
 
-          <AuthInput
-            label="Contact Number"
-            name="contact_no"
-            type="tel"
-            placeholder="e.g., +639123456789"
-            autoComplete="tel"
-            error={errors.contact_no}
-          />
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="contact_no"
+              className="text-sm font-semibold text-[#423738]"
+            >
+              Contact Number
+            </label>
+
+            <div className="flex h-11 w-full">
+              {/* Fixed country code */}
+              <div className="flex items-center rounded-l-xl border border-r-0 border-[#D3AF85]/50 bg-[#FFF3D0] px-4 font-manrope text-sm font-bold text-[#8E5915]">
+                +63
+              </div>
+
+              {/* Mobile number input */}
+              <input
+                id="contact_no"
+                name="contact_no"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="9123456789"
+                autoComplete="tel-national"
+                aria-invalid={Boolean(errors.contact_no)}
+                onChange={(event) => {
+                  event.target.value = event.target.value.replace(/\D/g, "");
+                }}
+                className={`font-manrope h-11 min-w-0 flex-1 rounded-r-xl border bg-[#FFFCF5] px-3.5 text-sm text-[#423738] caret-[#F4B315] outline-none transition-all duration-200 ${
+                  errors.contact_no
+                    ? "border-red-500 ring-2 ring-red-500/20 ring-offset-1"
+                    : "border-[#D3AF85]/50 focus:border-[#F4B315] focus:ring-2 focus:ring-[#F4B315]/40 focus:ring-offset-1"
+                }`}
+              />
+            </div>
+
+            {errors.contact_no && (
+              <p role="alert" className="text-xs text-red-600">
+                {errors.contact_no}
+              </p>
+            )}
+          </div>
 
           <div className="flex flex-col gap-1.5">
             <label

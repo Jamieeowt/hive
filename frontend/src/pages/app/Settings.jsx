@@ -7,7 +7,6 @@ import { useSession } from "../../context/session";
 import { updateProfile } from "../../services/mockApi";
 import { playButtonSound } from "../../utils/buttonSound";
 
-// Same choices as the signup page.
 // NOTE FOR THE TEAM: the database column `user.sex` only allows Male, Female
 // and "Prefer not to say". "Non-binary/Other" would be rejected by the backend.
 const SEX_OPTIONS = ["Female", "Male", "Non-binary/Other", "Prefer not to say"];

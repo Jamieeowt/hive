@@ -74,7 +74,7 @@ export default function AuthLayout({
       <main
         className={`relative z-10 mx-auto flex min-h-0 w-full flex-1 px-4 sm:px-6 md:px-10 ${
           isLogin
-            ? "max-w-6xl grid grid-cols-1 items-center gap-5 pt-10 pb-2 sm:gap-6 sm:pt-12 sm:pb-3 lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-7 lg:pt-8 lg:pb-1 xl:gap-10"
+            ? "max-w-6xl grid grid-cols-1 items-center gap-5 pt-10 pb-2 sm:gap-6 sm:pt-12 sm:pb-3 lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] lg:gap-6 lg:pt-8 lg:pb-1 xl:gap-10"
             : "max-w-none items-center justify-center pt-12 pb-12 sm:pt-16 sm:pb-16"
         }`}
       >
@@ -91,10 +91,10 @@ export default function AuthLayout({
                 src={hiveLogo}
                 alt=""
                 aria-hidden="true"
-                className="h-15 w-15 object-contain sm:h-15 sm:w-15 lg:h-18 lg:w-18 xl:h-20 xl:w-20"
+                className="h-15 w-15 object-contain sm:h-15 sm:w-15 lg:h-16 lg:w-16 xl:h-17 xl:w-17"
               />
 
-              <span className="font-cinzel text-4xl font-bold tracking-wide text-[#8E5915] sm:text-5xl">
+              <span className="font-cinzel text-3xl font-bold tracking-wide text-[#8E5915] sm:text-3xl lg:text-4xl xl:text-5xl">
                 HIVE
               </span>
             </div>
@@ -105,7 +105,7 @@ export default function AuthLayout({
             </p>
 
             <div className="relative mt-6">
-              <h1 className="font-barlow text-3xl font-extrabold leading-tight text-[#1A141A] sm:text-4xl lg:text-4xl xl:text-5xl">
+              <h1 className="font-barlow text-3xl font-extrabold leading-tight text-[#1A141A] sm:text-3xl lg:text-3xl xl:text-5xl">
                 Find dormitories
                 <span className="block text-[#C46F00]">near PUP Main.</span>
               </h1>

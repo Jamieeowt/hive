@@ -66,3 +66,14 @@ export async function submitReview({
   await fakeDelay();
   return { ok: true };
 }
+
+// ----- Post a Room -----
+
+// BACKEND PLACEHOLDER: the real request must send the photos as files
+// (multipart form data). Nothing is saved here.
+// listing.photos is a list of File objects; the first one is the cover photo.
+export async function submitListing(listing) {
+  void listing;
+  await fakeDelay(900);
+  return { ok: true };
+}

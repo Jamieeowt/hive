@@ -21,3 +21,19 @@ export function validateUploadFile(file, requiredMessage) {
 
   return "";
 }
+
+// Room photos: JPG, PNG or WEBP, up to 5 MB each.
+// Returns an error message, or "" when the file is fine.
+export const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+export function validatePhotoFile(file) {
+  if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+    return `${file.name}: only JPG, PNG, and WEBP photos are allowed.`;
+  }
+
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    return `${file.name}: each photo must be 5 MB or smaller.`;
+  }
+
+  return "";
+}

@@ -93,6 +93,7 @@ export const PURPOSE_FILTER_LABELS = {
   Sharer: "Sharer (Looking for Roommate)",
 };
 
+// report reasons
 export const REPORT_REASONS = [
   "Suspected Scam / Fake Listing",
   "Misleading Rent or Fees",
@@ -100,6 +101,7 @@ export const REPORT_REASONS = [
   "Inappropriate Content",
 ];
 
+// review options
 export const REVIEW_RATING_OPTIONS = [
   { value: "5", label: "5 ★ - Excellent" },
   { value: "4", label: "4 ★ - Good" },
@@ -113,7 +115,7 @@ export const RESIDENCY_OPTIONS = [
   { value: "Past", label: "Past Tenant" },
 ];
 
-// Options for the Find a Beestie! pages.
+// Options for the Find a Beestie! pages
 export const ROOMMATE_SEX_OPTIONS = [
   { value: "Any", label: "Any (Open to All)" },
   { value: "Female", label: "Female" },
@@ -126,3 +128,9 @@ export const BEESTIE_STATUS_OPTIONS = [
   { value: "Seeker", label: "Seekers only" },
   { value: "Sharer", label: "Sharers only (Has Sharer Room)" },
 ];
+
+// "Purpose" choices in the Post a Room form
+export const PURPOSE_FORM_LABELS = {
+  Lessor: "Lessor (Renting out a room/unit)",
+  Sharer: "Sharer (Looking for a roommate)",
+};
