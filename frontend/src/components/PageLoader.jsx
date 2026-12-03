@@ -1,17 +1,19 @@
-import { LoaderCircle } from "lucide-react";
+import mascotLoading from "../assets/mascot-loading.gif";
 
-// full-area loader
-export default function PageLoader({ label = "Loading..." }) {
+// full-area loader shown while a page loads
+export default function PageLoader({ label = "Loading page..." }) {
   return (
     <div
       role="status"
-      className="flex min-h-[50svh] flex-col items-center justify-center gap-3 text-center"
+      className="flex min-h-[50svh] flex-col items-center justify-center gap-1 text-center"
     >
-      <LoaderCircle
-        size={36}
-        className="animate-spin text-[#E59312]"
+      <div
         aria-hidden="true"
-      />
+        className="h-15 w-40 overflow-hidden sm:h-20 sm:w-44"
+      >
+        <img src={mascotLoading} alt="" className="block w-full" />
+      </div>
+
       <p className="font-manrope text-sm font-semibold text-[#423738]">
         {label}
       </p>

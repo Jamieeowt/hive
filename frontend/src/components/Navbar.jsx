@@ -8,35 +8,40 @@ import {
   BadgeCheck,
   Settings as SettingsIcon,
 } from "lucide-react";
+import hiveLogo from "../assets/hive-logo.png";
 import hiveLogoName from "../assets/hive-logo-name.png";
 import { useSession } from "../context/session";
 import { getNavItemsForUser, isItemLocked } from "../config/navItems";
 import { getUnverifiedLabel } from "../utils/permissions";
 
+// Gold gradient + soft glow for the page you're on.
+const activeClass =
+  "border-[#F7D27A]/70 bg-linear-to-b from-[#F6C95F] via-[#E5A92B] to-[#C98B1F] text-[#2A1A0E] shadow-[0_0_14px_rgba(244,179,21,0.45)]";
+
+// Text colours for links you're NOT on (light text on the dark bar).
+const idleClass = (locked) =>
+  `${locked ? "text-[#B79F7A]" : "text-[#D8C09A]"} hover:bg-white/10 hover:text-[#FFE7A3]`;
+
 const desktopLinkClass =
   (locked) =>
   ({ isActive }) =>
-    `rounded-full px-3 py-2 font-manrope text-sm font-semibold transition-colors ${
-      isActive
-        ? "bg-[#F4B315]/25 text-[#8E5915]"
-        : `${locked ? "text-[#5A5248]" : "text-[#423738]"} hover:bg-[#FFF3D0] hover:text-[#8E5915]`
+    `rounded-full border border-transparent px-3.5 py-2 font-manrope text-[15px] font-semibold transition-colors xl:px-5 xl:py-2.5 xl:text-base ${
+      isActive ? activeClass : idleClass(locked)
     }`;
 
 const mobileLinkClass =
   (locked) =>
   ({ isActive }) =>
-    `block rounded-xl px-4 py-3 font-manrope text-sm font-semibold transition-colors ${
-      isActive
-        ? "bg-[#F4B315]/25 text-[#8E5915]"
-        : `${locked ? "text-[#5A5248]" : "text-[#423738]"} hover:bg-[#FFF3D0] hover:text-[#8E5915]`
+    `block rounded-xl border border-transparent px-4 py-3 font-manrope text-base font-semibold transition-colors ${
+      isActive ? activeClass : idleClass(locked)
     }`;
 
 // The round Settings (gear) button on the right side of the navbar.
 const settingsLinkClass = ({ isActive }) =>
   `flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors ${
     isActive
-      ? "border-[#E59312] bg-[#F4B315]/25 text-[#8E5915]"
-      : "border-[#D3AF85] text-[#423738] hover:bg-[#FFF3D0] hover:text-[#8E5915]"
+      ? activeClass
+      : "border-[#5C4630] text-[#D8C09A] hover:bg-white/10 hover:text-[#FFE7A3]"
   }`;
 
 // Menu text, plus a padlock when the item is locked.
@@ -75,7 +80,7 @@ function RoleBadge({ user }) {
   }
 
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#4BB543]/15 px-2.5 py-1 font-manrope text-xs font-bold text-[#1F6B1A]">
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#8ED49A] px-2.5 py-1 font-manrope text-xs font-bold text-[#14451C]">
       <BadgeCheck size={12} aria-hidden="true" />
       Verified {user.role === "keeper" ? "Keeper" : "Seeker"}
     </span>
@@ -100,22 +105,26 @@ export default function Navbar() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen]);
 
-  // "sticky top-0 z-40" keeps the bar fixed at the top of the screen.
-  // (It only works because AppLayout uses overflow-x-clip, not -hidden.)
   return (
-    <header className="sticky top-0 z-40 border-b border-[#D3AF85]/50 bg-[#FFFCF5]/95 shadow-[0_2px_12px_rgba(66,55,56,0.08)] backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        {/* Logo (picture with the HIVE name) */}
+    <header className="sticky top-0 z-40 shrink-0 border-b border-black/30 bg-[#2A1A0E] shadow-[0_2px_10px_rgba(0,0,0,0.25)]">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:h-20 lg:px-8">
+        {/* Logo: mascot on the left, HIVE name on its right */}
         <Link
           to="/hives"
           aria-label="HIVE – go to Hives Hub"
-          className="flex shrink-0 items-center rounded-lg"
+          className="flex shrink-0 items-center gap-1.5 rounded-lg sm:gap-2"
         >
+          <img
+            src={hiveLogo}
+            alt=""
+            aria-hidden="true"
+            className="h-10 w-auto object-contain sm:h-11 lg:h-14"
+          />
           <img
             src={hiveLogoName}
             alt=""
             aria-hidden="true"
-            className="h-10 w-auto object-contain sm:h-11 lg:h-12"
+            className="h-8 w-auto object-contain sm:h-9 lg:h-11"
           />
         </Link>
 
@@ -141,7 +150,7 @@ export default function Navbar() {
         {/* Right side: user info (desktop), Settings icon, mobile menu button */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div className="hidden items-center gap-2 lg:flex">
-            <span className="hidden font-manrope text-sm font-semibold text-[#423738] xl:inline">
+            <span className="hidden font-manrope text-base font-semibold text-[#F5EBD7] xl:inline">
               {user.username}
             </span>
             <RoleBadge user={user} />
@@ -163,7 +172,7 @@ export default function Navbar() {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915] lg:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[#D8C09A] transition-colors hover:bg-white/10 hover:text-[#FFE7A3] lg:hidden"
           >
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -174,9 +183,9 @@ export default function Navbar() {
       {menuOpen && (
         <div
           id="mobile-menu"
-          className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-[#D3AF85]/40 bg-[#FFFCF5] px-4 pb-4 pt-3 sm:px-6 lg:hidden"
+          className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-white/10 bg-[#2A1A0E] px-4 pb-4 pt-3 sm:px-6 lg:hidden"
         >
-          <p className="mb-2 flex flex-wrap items-center gap-2 px-4 font-manrope text-sm text-[#423738]">
+          <p className="mb-2 flex flex-wrap items-center gap-2 px-4 font-manrope text-sm text-[#F5EBD7]">
             <span className="font-semibold">{user.username}</span>
             <RoleBadge user={user} />
           </p>

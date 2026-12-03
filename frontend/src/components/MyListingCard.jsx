@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { LoaderCircle, MapPin } from "lucide-react";
 import ListingImage from "./ListingImage";
+import HiveButton from "./HiveButton";
 import Tag from "./Tag";
 import { formatPesoWhole } from "../utils/formatters";
 import { playButtonSound } from "../utils/buttonSound";
@@ -169,10 +170,10 @@ export default function MyListingCard({ listing, status, onUpdateStatus }) {
                 ))}
               </select>
 
-              <button
+              <HiveButton
                 type="submit"
+                marginTop={false}
                 disabled={isSaving || selected === status}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1A141A] px-4 font-manrope text-sm font-bold text-[#FFFCF5] transition-colors hover:bg-[#423738] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSaving ? (
                   <>
@@ -186,7 +187,7 @@ export default function MyListingCard({ listing, status, onUpdateStatus }) {
                 ) : (
                   "Update Status"
                 )}
-              </button>
+              </HiveButton>
 
               {notice && (
                 <p

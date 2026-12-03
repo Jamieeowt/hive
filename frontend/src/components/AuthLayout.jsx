@@ -73,7 +73,7 @@ export default function AuthLayout({
 
       {/* Main content */}
       <main
-        className={`relative z-10 mx-auto flex min-h-0 w-full flex-1 px-4 sm:px-6 md:px-10 ${
+        className={`relative z-20 mx-auto flex min-h-0 w-full flex-1 px-4 sm:px-6 md:px-10 ${
           isLogin
             ? "max-w-6xl grid grid-cols-1 items-center gap-5 pt-10 pb-2 sm:gap-6 sm:pt-12 sm:pb-3 lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] lg:gap-6 lg:pt-8 lg:pb-1 xl:gap-10"
             : "max-w-none items-center justify-center pt-12 pb-12 sm:pt-16 sm:pb-16"
@@ -82,19 +82,27 @@ export default function AuthLayout({
         {/* Login welcome section */}
         {isLogin && (
           <section className="relative mx-auto flex w-full max-w-lg flex-col items-center text-center">
-            {/* HIVE logo name */}
-            <img
-              src={hiveLogoName}
-              alt="HIVE"
-              className="h-auto w-44 object-contain sm:w-52 lg:w-56 xl:w-64"
-            />
-
-            {/* HIVE slogan */}
-            <p className="mt-2 font-manrope text-sm italic text-[#70420F] sm:text-base">
-              "Find the place where you beelong."
+            {/* HIVE slogan (right on top of the logos) */}
+            <p className="mb-0.5 font-manrope text-sm italic text-[#70420F] sm:text-base">
+              "Find a place where you beelong."
             </p>
 
-            <div className="relative mt-6">
+            {/* HIVE logo name with the mascot logo right next to it */}
+            <div className="flex items-center justify-center gap-0.5 sm:gap-1">
+              <img
+                src={hiveLogoName}
+                alt="HIVE"
+                className="-mt-3 h-auto w-44 object-contain sm:w-52 lg:w-56 xl:w-64"
+              />
+              <img
+                src={hiveLogo}
+                alt=""
+                aria-hidden="true"
+                className="-mt-3 h-auto w-12 object-contain sm:w-14 lg:w-16 xl:w-20"
+              />
+            </div>
+
+            <div className="relative -mt-3">
               <h1 className="font-barlow text-3xl font-extrabold leading-tight text-[#1A141A] sm:text-3xl lg:text-3xl xl:text-5xl">
                 Find dormitories
                 <span className="block text-[#C46F00]">near PUP Main.</span>
@@ -193,7 +201,7 @@ export default function AuthLayout({
           {/* Flying bees */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-30 hidden sm:block"
+            className="pointer-events-none absolute inset-0 z-11 hidden sm:block"
           >
             <img
               src={bee}
@@ -237,7 +245,7 @@ export default function AuthLayout({
               src={honeyDrips}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 top-0 z-20 h-17 w-full object-cover object-top"
+              className="pointer-events-none absolute left-0 top-0 z-0 h-17 w-full object-cover object-top"
             />
 
             <div

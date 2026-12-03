@@ -9,6 +9,7 @@ import SettingsSkeleton from "../../components/SettingsSkeleton";
 import useAsyncData from "../../hooks/useAsyncData";
 import { fetchAccount, updateProfile } from "../../services/mockApi";
 import { playButtonSound } from "../../utils/buttonSound";
+import LogoutConfirmModal from "../../components/LogoutConfirmModal";
 
 // NOTE FOR THE TEAM: the database column `user.sex` only allows Male, Female
 // and "Prefer not to say". "Non-binary/Other" would be rejected by the backend.
@@ -105,6 +106,7 @@ function SettingsForm({ user }) {
   const [status, setStatus] = useState("idle"); // "idle" | "saving" | "saved"
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const isKeeper = user.role === "keeper";
   const dirty =
@@ -347,31 +349,27 @@ function SettingsForm({ user }) {
 
       <hr className="my-5 border-[#D3AF85]/40" />
 
-      <button
-        type="button"
-        onClick={handleLogout}
-        disabled={isLoggingOut}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 font-manrope font-bold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+      <HiveButton
+        variant="danger"
+        marginTop={false}
+        onClick={() => {
+          playButtonSound();
+          setShowLogoutConfirm(true);
+        }}
       >
-        {isLoggingOut ? (
-          <>
-            <LoaderCircle
-              size={18}
-              className="animate-spin"
-              aria-hidden="true"
-            />
-            Logging out...
-          </>
-        ) : (
-          "Log Out"
-        )}
-      </button>
+        Log Out
+      </HiveButton>
 
-      {logoutError && (
-        <p role="alert" className="mt-2 font-manrope text-xs text-red-600">
-          {logoutError}
-        </p>
-      )}
+      <LogoutConfirmModal
+        isOpen={showLogoutConfirm}
+        isLoggingOut={isLoggingOut}
+        error={logoutError}
+        onConfirm={handleLogout}
+        onCancel={() => {
+          setShowLogoutConfirm(false);
+          setLogoutError("");
+        }}
+      />
     </div>
   );
 }

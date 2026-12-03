@@ -297,20 +297,25 @@ export default function BuzzBotWidget() {
         </button>
       )}
 
-      {/* Floating launcher */}
+      {/* floating buzzbot launcher */}
       <button
         ref={launcherRef}
         type="button"
         onClick={handleToggle}
         aria-expanded={isOpen}
         aria-controls="buzzbot-window"
-        aria-label={isOpen ? "Close BuzzBot chat" : "Open BuzzBot chat"}
-        className="flex h-14 w-14 items-center justify-center rounded-full border border-[#8E5915]/30 bg-[#E59312] shadow-[0_3px_12px_rgba(142,89,21,0.18)] transition-all duration-300 hover:scale-105 hover:border-[#8E5915]/55 hover:shadow-[0_4px_20px_rgba(229,147,18,0.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:scale-100"
+        className="flex h-12 items-center gap-2.5 rounded-xl border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] py-1 pl-2 pr-4 font-manrope text-sm font-bold text-[#1A141A] transition-[filter] duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 motion-reduce:transition-none"
       >
         {isOpen ? (
-          <X size={26} className="text-[#1A141A]" aria-hidden="true" />
+          <>
+            <X size={22} className="ml-1" aria-hidden="true" />
+            Close chat
+          </>
         ) : (
-          <BuzzBotIcon className="h-11 w-11" />
+          <>
+            <BuzzBotIcon className="h-9 w-9 border border-[#8E5915]/30" />
+            Ask BuzzBot AI
+          </>
         )}
       </button>
     </div>

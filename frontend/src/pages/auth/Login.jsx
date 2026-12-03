@@ -171,7 +171,7 @@ export default function Login() {
             </p>
           )}
 
-          <HiveButton type="submit" disabled={isLoading}>
+          <HiveButton type="submit" raised disabled={isLoading}>
             {isLoading ? (
               <>
                 <LoaderCircle className="h-5 w-5 animate-spin" />
