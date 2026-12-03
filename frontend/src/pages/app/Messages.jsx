@@ -177,10 +177,10 @@ export default function Messages() {
   }
 
   return (
-    <>
+    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-4 pb-20 sm:px-6 lg:h-full lg:min-h-0 lg:overflow-hidden lg:px-8 lg:pt-4 lg:pb-20">
       <h1 className="sr-only">Messages</h1>
 
-      <div className="grid h-[calc(100svh-8rem)] min-h-128 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] shadow-[0_8px_24px_rgba(66,55,56,0.08)] lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="grid h-[calc(100svh-8rem)] min-h-128 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] shadow-[0_8px_24px_rgba(66,55,56,0.08)] lg:h-full lg:min-h-0 lg:flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <section
           aria-label="Conversation list"
           className={`min-h-0 flex-col border-[#D3AF85]/40 lg:flex lg:border-r ${
@@ -231,6 +231,6 @@ export default function Messages() {
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }
