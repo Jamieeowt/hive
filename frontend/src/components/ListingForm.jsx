@@ -1,0 +1,646 @@
+import { useState } from "react";
+import { LoaderCircle } from "lucide-react";
+import HiveButton from "./HiveButton";
+import PhotoUploader from "./PhotoUploader";
+import {
+  ALLOWED_LOCATIONS,
+  LOCATION_GROUPS,
+  PURPOSES,
+  PURPOSE_FORM_LABELS,
+  FURNISHING_OPTIONS,
+  INCLUSION_OPTIONS,
+  HOUSE_RULE_OPTIONS,
+} from "../data/lookups";
+import { parseBudget } from "../utils/listingFilters";
+import { playButtonSound } from "../utils/buttonSound";
+
+// Frontend limits only. Change them if the team decides differently.
+const MAX_TITLE_LENGTH = 100;
+const MAX_DESCRIPTION_LENGTH = 1000;
+
+const labelClass = "font-manrope text-sm font-semibold text-[#423738]";
+
+const fieldClass = (hasError) =>
+  `h-11 w-full rounded-xl border bg-white px-3 font-manrope text-sm text-[#1A141A] outline-none transition-colors placeholder:text-[#B5A69A] ${
+    hasError
+      ? "border-red-500 ring-2 ring-red-500/20"
+      : "border-[#D3AF85]/50 focus:border-[#F4B315]"
+  }`;
+
+const readOnlyClass =
+  "h-11 w-full cursor-not-allowed rounded-xl border border-[#D3AF85]/40 bg-[#423738]/5 px-3 font-manrope text-sm text-[#5A5248] outline-none placeholder:text-[#8A7C76]";
+
+const sectionTitleClass =
+  "border-b border-[#D3AF85]/40 pb-2 font-barlow text-lg font-bold text-[#8E5915]";
+
+const DEFAULT_VALUES = {
+  propertyName: "",
+  title: "",
+  purpose: "Lessor",
+  furnish: "Semi-furnished",
+  noTenant: "1",
+  monthlyRent: "",
+  assocDues: "0",
+  advanceMonths: "1",
+  depositMonths: "1",
+  waterIncluded: false,
+  electricityIncluded: false,
+  wifiIncluded: false,
+  isLongTerm: true,
+  description: "",
+  inclusions: [],
+  houseRules: [],
+};
+
+// Which field to focus first when the form has errors (top to bottom).
+const FIELD_ORDER = [
+  ["propertyName", "post-location"],
+  ["title", "post-title"],
+  ["noTenant", "post-max-tenants"],
+  ["monthlyRent", "post-rent"],
+  ["assocDues", "post-dues"],
+  ["advanceMonths", "post-advance"],
+  ["depositMonths", "post-deposit"],
+  ["photos", "post-photos"],
+];
+
+function isWholeNumber(text, min) {
+  if (text.trim() === "") return false;
+  const number = Number(text);
+  return Number.isInteger(number) && number >= min;
+}
+
+function validate(values, photos) {
+  const errors = {};
+
+  if (!values.propertyName) {
+    errors.propertyName = "Please select a building or street.";
+  }
+
+  if (!values.title.trim()) errors.title = "Please enter a listing title.";
+
+  if (!isWholeNumber(values.noTenant, 1)) {
+    errors.noTenant = "Enter a whole number of at least 1.";
+  }
+
+  const rent = parseBudget(values.monthlyRent);
+  if (rent === null) {
+    errors.monthlyRent = "Please enter the monthly rent.";
+  } else if (rent <= 0) {
+    errors.monthlyRent = "Monthly rent must be more than ₱0.";
+  }
+
+  if (values.assocDues.trim() !== "") {
+    const dues = parseBudget(values.assocDues);
+    if (dues === null || dues < 0) {
+      errors.assocDues = "Enter 0 or more.";
+    }
+  }
+
+  if (!isWholeNumber(values.advanceMonths, 0)) {
+    errors.advanceMonths = "Enter a whole number of months (0 or more).";
+  }
+
+  if (!isWholeNumber(values.depositMonths, 0)) {
+    errors.depositMonths = "Enter a whole number of months (0 or more).";
+  }
+
+  if (photos.length === 0) {
+    errors.photos = "Please upload at least one room photo.";
+  }
+
+  return errors;
+}
+
+// Props that every text/number/select box shares.
+function controlProps(id, error, required = false) {
+  return {
+    id,
+    required,
+    "aria-invalid": Boolean(error),
+    "aria-describedby": error ? `${id}-error` : undefined,
+    className: fieldClass(Boolean(error)),
+  };
+}
+
+// Label + control + hint + error message.
+function Field({ id, label, required, optional, hint, error, children }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className={labelClass}>
+        {label}
+        {required && <span aria-hidden="true"> *</span>}
+        {optional && (
+          <span className="font-normal text-[#8A7C76]"> (optional)</span>
+        )}
+      </label>
+      {children}
+      {hint && (
+        <p className="font-manrope text-xs leading-5 text-[#8A7C76]">{hint}</p>
+      )}
+      {error && (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="font-manrope text-xs text-red-600"
+        >
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CheckboxItem({ label, checked, onChange }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 font-manrope text-sm text-[#423738]">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        className="h-4 w-4 shrink-0 cursor-pointer accent-[#E59312]"
+      />
+      {label}
+    </label>
+  );
+}
+
+// The "Post a Room / Bedspace Listing" form.
+//   onSubmit(listing)   - async; called with clean data once everything is valid
+//   submitLabel         - text of the main button
+// Optional settings (Post a Room uses none of them; Edit Listing uses all):
+//   heading             - title at the top of the form
+//   submittingLabel     - button text while saving
+//   submitErrorMessage  - message shown if onSubmit fails
+//   initialValues       - starting values (see utils/listingFormValues.js)
+//   requirePhotos       - false = photos are optional (editing keeps old ones)
+//   photoNote           - small note shown above the photo picker
+export default function ListingForm({
+  onSubmit,
+  submitLabel = "Publish Room Listing",
+  heading = "Post a Room / Bedspace Listing",
+  submittingLabel = "Publishing...",
+  submitErrorMessage = "We could not publish your listing. Please try again.",
+  initialValues = null,
+  requirePhotos = true,
+  photoNote = "",
+}) {
+  const [values, setValues] = useState(() =>
+    initialValues ? { ...DEFAULT_VALUES, ...initialValues } : DEFAULT_VALUES,
+  );
+  const [photos, setPhotos] = useState([]);
+  const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  // The building/street picked above fills in the housing type and address.
+  const location = ALLOWED_LOCATIONS.find(
+    (place) => place.name === values.propertyName,
+  );
+
+  const hasErrors = Object.values(errors).some(Boolean);
+
+  function updateField(field, value) {
+    setValues((previous) => ({ ...previous, [field]: value }));
+    setErrors((previous) => ({ ...previous, [field]: "" }));
+  }
+
+  function toggleItem(field, item) {
+    setValues((previous) => ({
+      ...previous,
+      [field]: previous[field].includes(item)
+        ? previous[field].filter((entry) => entry !== item)
+        : [...previous[field], item],
+    }));
+  }
+
+  function handlePhotosChange(nextPhotos) {
+    setPhotos(nextPhotos);
+    setErrors((previous) => ({ ...previous, photos: "" }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    playButtonSound();
+    setSubmitError("");
+
+    const nextErrors = validate(values, photos);
+    // when editing, photos are optional (the old photos are kept)
+    if (!requirePhotos) delete nextErrors.photos;
+    setErrors(nextErrors);
+
+    const firstInvalid = FIELD_ORDER.find(([key]) => nextErrors[key]);
+    if (firstInvalid) {
+      document.getElementById(firstInvalid[1])?.focus();
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      await onSubmit({
+        propertyName: values.propertyName,
+        housingType: location.housingType,
+        address: location.address,
+        title: values.title.trim(),
+        purpose: values.purpose,
+        furnish: values.furnish,
+        noTenant: Number(values.noTenant),
+        monthlyRent: Number(values.monthlyRent),
+        assocDues:
+          values.assocDues.trim() === "" ? 0 : Number(values.assocDues),
+        advanceMonths: Number(values.advanceMonths),
+        depositMonths: Number(values.depositMonths),
+        waterIncluded: values.waterIncluded,
+        electricityIncluded: values.electricityIncluded,
+        wifiIncluded: values.wifiIncluded,
+        isLongTerm: values.isLongTerm,
+        description: values.description.trim(),
+        inclusions: values.inclusions,
+        houseRules: values.houseRules,
+        // The first photo is the cover photo.
+        photos: photos.map((photo) => photo.file),
+      });
+    } catch {
+      setSubmitError(submitErrorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="mx-auto flex w-full max-w-3xl flex-col gap-7 rounded-2xl border border-[#D3AF85]/40 bg-[#FFFCF5] p-4 shadow-[0_8px_24px_rgba(66,55,56,0.08)] sm:p-6"
+    >
+      <h2 className="font-barlow text-xl font-bold text-[#1A141A] sm:text-2xl">
+        {heading}
+      </h2>
+
+      {/* 1. Property location */}
+      <section
+        aria-labelledby="post-section-location"
+        className="flex flex-col gap-4"
+      >
+        <h3 id="post-section-location" className={sectionTitleClass}>
+          1. Property Location
+        </h3>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            id="post-location"
+            label="Property / Street Location"
+            required
+            error={errors.propertyName}
+          >
+            <select
+              {...controlProps("post-location", errors.propertyName, true)}
+              value={values.propertyName}
+              onChange={(event) =>
+                updateField("propertyName", event.target.value)
+              }
+            >
+              <option value="" disabled>
+                Select a building or street
+              </option>
+              {LOCATION_GROUPS.map((group) => (
+                <optgroup key={group} label={group}>
+                  {ALLOWED_LOCATIONS.filter(
+                    (place) => place.group === group,
+                  ).map((place) => (
+                    <option key={place.name} value={place.name}>
+                      {place.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </Field>
+
+          <Field id="post-housing-type" label="Housing Type (auto-assigned)">
+            <input
+              id="post-housing-type"
+              type="text"
+              readOnly
+              aria-readonly="true"
+              value={location?.housingType ?? ""}
+              placeholder="Auto-filled from location"
+              className={readOnlyClass}
+            />
+          </Field>
+        </div>
+
+        <Field id="post-address" label="Standardized Address">
+          <input
+            id="post-address"
+            type="text"
+            readOnly
+            aria-readonly="true"
+            value={location?.address ?? ""}
+            placeholder="Select a building or street above to auto-fill address"
+            className={readOnlyClass}
+          />
+        </Field>
+      </section>
+
+      {/* 2. Listing details and pricing */}
+      <section
+        aria-labelledby="post-section-details"
+        className="flex flex-col gap-4"
+      >
+        <h3 id="post-section-details" className={sectionTitleClass}>
+          2. Listing Details &amp; Pricing
+        </h3>
+
+        <Field
+          id="post-title"
+          label="Listing Title"
+          required
+          error={errors.title}
+        >
+          <input
+            {...controlProps("post-title", errors.title, true)}
+            type="text"
+            maxLength={MAX_TITLE_LENGTH}
+            value={values.title}
+            onChange={(event) => updateField("title", event.target.value)}
+            placeholder="e.g., Bedspace near PUP Teresa Gate (With WiFi & Submeter)"
+          />
+        </Field>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field
+            id="post-purpose"
+            label="Purpose"
+            required
+            hint={
+              values.purpose === "Sharer"
+                ? "Posting as a Sharer also gives you access to Find a Beestie! once your account is verified."
+                : undefined
+            }
+          >
+            <select
+              {...controlProps("post-purpose", "", true)}
+              value={values.purpose}
+              onChange={(event) => updateField("purpose", event.target.value)}
+            >
+              {PURPOSES.map((purpose) => (
+                <option key={purpose} value={purpose}>
+                  {PURPOSE_FORM_LABELS[purpose]}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field id="post-furnishing" label="Furnishing" required>
+            <select
+              {...controlProps("post-furnishing", "", true)}
+              value={values.furnish}
+              onChange={(event) => updateField("furnish", event.target.value)}
+            >
+              {FURNISHING_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field
+            id="post-max-tenants"
+            label="Max Tenants"
+            required
+            error={errors.noTenant}
+          >
+            <input
+              {...controlProps("post-max-tenants", errors.noTenant, true)}
+              type="number"
+              inputMode="numeric"
+              min="1"
+              value={values.noTenant}
+              onChange={(event) => updateField("noTenant", event.target.value)}
+            />
+          </Field>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            id="post-rent"
+            label="Monthly Rent (₱)"
+            required
+            error={errors.monthlyRent}
+          >
+            <input
+              {...controlProps("post-rent", errors.monthlyRent, true)}
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={values.monthlyRent}
+              onChange={(event) =>
+                updateField("monthlyRent", event.target.value)
+              }
+              placeholder="e.g., 3500"
+            />
+          </Field>
+
+          <Field
+            id="post-dues"
+            label="Association Dues (₱)"
+            optional
+            error={errors.assocDues}
+          >
+            <input
+              {...controlProps("post-dues", errors.assocDues)}
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={values.assocDues}
+              onChange={(event) => updateField("assocDues", event.target.value)}
+            />
+          </Field>
+
+          <Field
+            id="post-advance"
+            label="Advance Payment (Months)"
+            required
+            error={errors.advanceMonths}
+          >
+            <input
+              {...controlProps("post-advance", errors.advanceMonths, true)}
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={values.advanceMonths}
+              onChange={(event) =>
+                updateField("advanceMonths", event.target.value)
+              }
+            />
+          </Field>
+
+          <Field
+            id="post-deposit"
+            label="Security Deposit (Months)"
+            required
+            error={errors.depositMonths}
+          >
+            <input
+              {...controlProps("post-deposit", errors.depositMonths, true)}
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={values.depositMonths}
+              onChange={(event) =>
+                updateField("depositMonths", event.target.value)
+              }
+            />
+          </Field>
+        </div>
+
+        <div className="grid gap-2 sm:grid-cols-2">
+          <CheckboxItem
+            label="Water Included in Rent"
+            checked={values.waterIncluded}
+            onChange={(event) =>
+              updateField("waterIncluded", event.target.checked)
+            }
+          />
+          <CheckboxItem
+            label="Electricity Included in Rent"
+            checked={values.electricityIncluded}
+            onChange={(event) =>
+              updateField("electricityIncluded", event.target.checked)
+            }
+          />
+          <CheckboxItem
+            label="Wi-Fi Included in Rent"
+            checked={values.wifiIncluded}
+            onChange={(event) =>
+              updateField("wifiIncluded", event.target.checked)
+            }
+          />
+          <CheckboxItem
+            label="Long-Term Stay Allowed"
+            checked={values.isLongTerm}
+            onChange={(event) =>
+              updateField("isLongTerm", event.target.checked)
+            }
+          />
+        </div>
+
+        <Field id="post-description" label="Description" optional>
+          <textarea
+            {...controlProps("post-description", "")}
+            rows={4}
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            value={values.description}
+            onChange={(event) => updateField("description", event.target.value)}
+            placeholder="Describe ventilation, bed setup, study area, flood-free access, etc."
+            className={`${fieldClass(false)} h-auto resize-y py-2.5`}
+          />
+          <p className="ml-auto font-manrope text-xs text-[#8A7C76]">
+            {values.description.length}/{MAX_DESCRIPTION_LENGTH}
+          </p>
+        </Field>
+      </section>
+
+      {/* 3. Inclusions and house rules */}
+      <section
+        aria-labelledby="post-section-inclusions"
+        className="flex flex-col gap-4"
+      >
+        <h3 id="post-section-inclusions" className={sectionTitleClass}>
+          3. Additional Inclusions &amp; House Rules
+        </h3>
+
+        <fieldset className="min-w-0">
+          <legend className={`${labelClass} mb-2`}>
+            Select Included Inclusions
+          </legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {INCLUSION_OPTIONS.map((item) => (
+              <CheckboxItem
+                key={item}
+                label={item}
+                checked={values.inclusions.includes(item)}
+                onChange={() => toggleItem("inclusions", item)}
+              />
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="min-w-0">
+          <legend className={`${labelClass} mb-2`}>
+            House Rules (check all that are allowed)
+          </legend>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {HOUSE_RULE_OPTIONS.map((rule) => (
+              <CheckboxItem
+                key={rule}
+                label={rule}
+                checked={values.houseRules.includes(rule)}
+                onChange={() => toggleItem("houseRules", rule)}
+              />
+            ))}
+          </div>
+        </fieldset>
+      </section>
+
+      {/* 4. Photos */}
+      <section
+        aria-labelledby="post-section-photos"
+        className="flex flex-col gap-4"
+      >
+        <h3 id="post-section-photos" className={sectionTitleClass}>
+          4. Room Photos
+        </h3>
+
+        {photoNote && (
+          <p className="rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] p-3 font-manrope text-xs leading-5 text-[#8E5915]">
+            {photoNote}
+          </p>
+        )}
+
+        <PhotoUploader
+          inputId="post-photos"
+          photos={photos}
+          onChange={handlePhotosChange}
+          error={errors.photos}
+        />
+      </section>
+
+      {/* Submit */}
+      <div className="flex flex-col gap-3">
+        {hasErrors && (
+          <p
+            role="alert"
+            className="font-manrope text-sm font-semibold text-red-600"
+          >
+            Please refer to the highlighted fields and try again.
+          </p>
+        )}
+
+        {submitError && (
+          <p role="alert" className="font-manrope text-sm text-red-600">
+            {submitError}
+          </p>
+        )}
+
+        <HiveButton type="submit" marginTop={false} disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <LoaderCircle
+                size={18}
+                className="animate-spin"
+                aria-hidden="true"
+              />
+              {submittingLabel}
+            </>
+          ) : (
+            submitLabel
+          )}
+        </HiveButton>
+      </div>
+    </form>
+  );
+}
