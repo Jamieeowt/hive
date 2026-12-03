@@ -304,18 +304,15 @@ export default function BuzzBotWidget() {
         onClick={handleToggle}
         aria-expanded={isOpen}
         aria-controls="buzzbot-window"
-        className="flex h-12 items-center gap-2.5 rounded-xl border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] py-1 pl-2 pr-4 font-manrope text-sm font-bold text-[#1A141A] transition-[filter] duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 motion-reduce:transition-none"
+        className="flex h-9 items-center gap-1.5 rounded-lg border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] px-3 font-manrope text-xs font-bold text-[#1A141A] transition-[filter] duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 motion-reduce:transition-none"
       >
         {isOpen ? (
           <>
-            <X size={22} className="ml-1" aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
             Close chat
           </>
         ) : (
-          <>
-            <BuzzBotIcon className="h-9 w-9 border border-[#8E5915]/30" />
-            Ask BuzzBot AI
-          </>
+          "Ask BuzzBot"
         )}
       </button>
     </div>

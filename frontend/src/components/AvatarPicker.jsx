@@ -8,14 +8,14 @@ export default function AvatarPicker({ value, onChange }) {
         Choose Your Beestie Avatar <span aria-hidden="true">*</span>
       </legend>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2.5">
+      <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
         {AVATARS.map((avatar) => {
           const selected = avatar.id === value;
 
           return (
             <label
               key={avatar.id}
-              className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 p-2.5 text-center transition-colors focus-within:ring-2 focus-within:ring-[#F4B315]/60 ${
+              className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 p-1.5 text-center transition-colors focus-within:ring-2 focus-within:ring-[#F4B315]/60 sm:p-2.5 ${
                 selected
                   ? "border-[#E59312] bg-[#FFF3D0]"
                   : "border-[#D3AF85]/40 bg-white hover:border-[#D3AF85]"
@@ -32,9 +32,9 @@ export default function AvatarPicker({ value, onChange }) {
               <img
                 src={avatar.src}
                 alt=""
-                className="h-14 w-14 rounded-full border border-[#D3AF85]/50 bg-[#FFFCF5] object-cover"
+                className="h-11 w-11 rounded-full border border-[#D3AF85]/50 bg-[#FFFCF5] object-cover sm:h-14 sm:w-14"
               />
-              <span className="font-manrope text-xs font-bold text-[#423738]">
+              <span className="font-manrope text-[11px] font-bold leading-tight text-[#423738] sm:text-xs">
                 {avatar.label}
               </span>
             </label>
