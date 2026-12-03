@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MessageCircle, TriangleAlert } from "lucide-react";
 import HiveButton from "./HiveButton";
+import ButtonSpinner from "./ButtonSpinner";
+import { startConversation } from "../services/mockApi";
 import Tag from "./Tag";
 import { getAvatarById } from "../data/avatars";
 import { formatPesoWhole } from "../utils/formatters";
@@ -12,25 +15,39 @@ const secondaryButtonClass =
 // One person in the Beestie Hub.  beestie = one item from mockBeesties.js
 export default function BeestieCard({ beestie }) {
   const navigate = useNavigate();
+  const [isOpening, setIsOpening] = useState(false);
+  const [messageError, setMessageError] = useState("");
 
   const avatar = getAvatarById(beestie.avatarId);
   const nameId = `beestie-name-${beestie.id}`;
   const isSharer = beestie.status === "Sharer";
 
-  function handleMessage() {
+  async function handleMessage() {
+    if (isOpening) return;
     playButtonSound();
+    setIsOpening(true);
+    setMessageError("");
 
-    navigate("/messages", {
-      state: {
-        beestie: {
-          userId: beestie.userId,
-          displayName: beestie.displayName,
-          role: beestie.status === "Sharer" ? "keeper" : "seeker",
-          isVerified: beestie.isVerified,
-          avatarKey: beestie.avatarId,
+    try {
+      // BACKEND PLACEHOLDER: startConversation (services/mockApi.js) should
+      // find or create the conversation with this Beestie.
+      await startConversation({ otherUserId: beestie.userId });
+
+      navigate("/messages", {
+        state: {
+          beestie: {
+            userId: beestie.userId,
+            displayName: beestie.displayName,
+            role: beestie.status === "Sharer" ? "keeper" : "seeker",
+            isVerified: beestie.isVerified,
+            avatarKey: beestie.avatarId,
+          },
         },
-      },
-    });
+      });
+    } catch {
+      setMessageError("We couldn't open the chat. Please try again.");
+      setIsOpening(false);
+    }
   }
 
   return (
@@ -101,11 +118,31 @@ export default function BeestieCard({ beestie }) {
 
       {/* Actions */}
       <div className="mt-auto flex flex-col gap-2">
-        <HiveButton type="button" onClick={handleMessage} marginTop={false}>
-          <MessageCircle size={18} aria-hidden="true" />
-          Message Beestie
-          <span className="sr-only"> {beestie.displayName}</span>
+        <HiveButton
+          type="button"
+          onClick={handleMessage}
+          marginTop={false}
+          disabled={isOpening}
+        >
+          {isOpening ? (
+            <>
+              <ButtonSpinner />
+              Opening chat...
+            </>
+          ) : (
+            <>
+              <MessageCircle size={18} aria-hidden="true" />
+              Message Beestie
+              <span className="sr-only"> {beestie.displayName}</span>
+            </>
+          )}
         </HiveButton>
+
+        {messageError && (
+          <p role="alert" className="font-manrope text-xs text-red-600">
+            {messageError}
+          </p>
+        )}
 
         {isSharer && beestie.sharerListingId ? (
           <Link

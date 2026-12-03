@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AvatarPicker from "./AvatarPicker";
 import HiveButton from "./HiveButton";
+import ButtonSpinner from "./ButtonSpinner";
 import { DEFAULT_AVATAR_ID } from "../data/avatars";
 import { ROOMMATE_SEX_OPTIONS } from "../data/lookups";
 import { parseBudget } from "../utils/listingFilters";
@@ -51,19 +52,23 @@ export default function BeestieProfileForm({
   const [bio, setBio] = useState(initialProfile?.bio ?? "");
   const [isPublic, setIsPublic] = useState(initialProfile?.isPublic ?? true);
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const introText =
     user.role === "keeper"
-      ? "As a Sharer Keeper, set up your roommate profile so Seekers and fellow roommates can match with you for your shared unit."
+      ? "As a Sharer Keeper, set up your roommate profile so Seekers can match with you for your shared unit."
       : "Set up your roommate profile so Sharers and fellow Seekers can match with you.";
 
   function clearError(field) {
     setErrors((previous) => ({ ...previous, [field]: "" }));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
     playButtonSound();
+    setSubmitError("");
 
     const min = parseBudget(rentMin);
     const max = parseBudget(rentMax);
@@ -89,14 +94,24 @@ export default function BeestieProfileForm({
     if (Object.keys(nextErrors).length > 0) return;
 
     // BACKEND PLACEHOLDER: send this profile to the API.
-    onSave({
-      avatarId,
-      rentMin: min,
-      rentMax: max,
-      preferredSex,
-      bio: bio.trim(),
-      isPublic,
-    });
+    setIsSubmitting(true);
+
+    try {
+      // onSave (see FindABeestie.jsx) sends the profile to the API. If it
+      // throws, we show the error below and keep the form open.
+      await onSave({
+        avatarId,
+        rentMin: min,
+        rentMax: max,
+        preferredSex,
+        bio: bio.trim(),
+        isPublic,
+      });
+    } catch {
+      setSubmitError("We couldn't save your profile. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -221,20 +236,38 @@ export default function BeestieProfileForm({
           List my profile publicly in the Active Beesties Hub
         </label>
 
+        {submitError && (
+          <p role="alert" className="font-manrope text-sm text-red-600">
+            {submitError}
+          </p>
+        )}
+
         <div className="flex flex-col gap-2 sm:flex-row">
-          <HiveButton type="submit" marginTop={false}>
-            {isEditing ? "Save Changes" : "Complete Setup & Enter Beestie Hub"}
-            {!isEditing && <span className="text-xl">→</span>}
+          <HiveButton type="submit" marginTop={false} disabled={isSubmitting}>
+            {isSubmitting ? (
+              <>
+                <ButtonSpinner />
+                Saving...
+              </>
+            ) : (
+              <>
+                {isEditing
+                  ? "Save Changes"
+                  : "Complete Setup & Enter Beestie Hub"}
+                {!isEditing && <span className="text-xl">→</span>}
+              </>
+            )}
           </HiveButton>
 
           {onCancel && (
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={() => {
                 playButtonSound();
                 onCancel();
               }}
-              className="h-12 shrink-0 rounded-xl border border-[#D3AF85] px-5 font-manrope font-bold text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915]"
+              className="h-12 shrink-0 rounded-xl border border-[#D3AF85] px-5 font-manrope font-bold text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915] disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancel
             </button>

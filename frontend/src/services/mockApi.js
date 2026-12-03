@@ -4,6 +4,10 @@
 // backend team provides the endpoints. services/api.js stays empty until then.
 
 import { getThreadsForUser } from "../data/mockConversations";
+import { MOCK_LISTINGS, getListingById } from "../data/mockListings";
+import { getRatingSummary } from "../data/mockReviews";
+import { MOCK_BEESTIES } from "../data/mockBeesties";
+import { MOCK_USERS } from "../data/mockUsers";
 
 function fakeDelay(ms = 700) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -45,6 +49,7 @@ export async function submitReport({ listingId, reason, details }) {
   void reason;
   void details;
   await fakeDelay();
+  failIfSimulating();
   return { ok: true };
 }
 
@@ -64,6 +69,7 @@ export async function submitReview({
   void comment;
   void proofFile;
   await fakeDelay();
+  failIfSimulating();
   return { ok: true };
 }
 
@@ -120,5 +126,118 @@ export async function sendBuzzBotMessage({ message }) {
 // BACKEND PLACEHOLDER: nothing to clear on a server yet.
 export async function clearBuzzBotChat() {
   await fakeDelay(100);
+  return { ok: true };
+}
+
+// ----- Hives Hub and Room Details -----
+
+// TESTING ONLY: change to true to see the "Something went wrong" screens.
+// Change it back to false when you are done.
+const SIMULATE_ERROR = false;
+
+function failIfSimulating() {
+  if (SIMULATE_ERROR) throw new Error("Simulated network error");
+}
+
+// BACKEND PLACEHOLDER: replace with a real request for all listings.
+// Each listing must come with its rating: { average, count } (average of
+// VERIFIED reviews only).
+// Rules for the real version (so the loading and error screens keep working):
+//   - if the request fails or the server answers with an error, THROW an error
+//   - otherwise return the list of listings
+export async function fetchListings() {
+  await fakeDelay(700);
+  failIfSimulating();
+
+  return MOCK_LISTINGS.map((listing) => ({
+    ...listing,
+    rating: getRatingSummary(listing.id),
+  }));
+}
+
+// BACKEND PLACEHOLDER: replace with a real request for one listing.
+// Rules for the real version:
+//   - listing does not exist (server says "not found")  -> return null
+//   - request fails or any other server error           -> THROW an error
+//   - otherwise return the listing
+export async function fetchListingById(listingId) {
+  await fakeDelay(600);
+  failIfSimulating();
+
+  return getListingById(listingId) ?? null;
+}
+
+// ----- Page loading: Find a Beestie, My Listings, Settings -----
+
+// BACKEND PLACEHOLDER: replace with a real request for public Beestie profiles.
+// Real version: THROW on failure, otherwise return the list.
+export async function fetchBeesties() {
+  await fakeDelay(700);
+  failIfSimulating();
+  return MOCK_BEESTIES;
+}
+
+// BACKEND PLACEHOLDER: replace with a real request for the Keeper's own
+// listings. Real version: THROW on failure, otherwise return the list.
+export async function fetchMyListings(keeperId) {
+  await fakeDelay(700);
+  failIfSimulating();
+  return MOCK_LISTINGS.filter((listing) => listing.keeper.id === keeperId);
+}
+
+// BACKEND PLACEHOLDER: replace with a real request for the account details.
+// Real version: THROW on failure, otherwise return the user.
+export async function fetchAccount(userId) {
+  await fakeDelay(600);
+  failIfSimulating();
+  return Object.values(MOCK_USERS).find((user) => user.id === userId) ?? null;
+}
+
+// ----- Button actions (spinners) -----
+// Rules for every real version below: THROW an Error when it fails. The
+// error's message (if any) is shown to the person, so for example the login
+// request should throw new Error("Incorrect username or password.").
+
+// BACKEND PLACEHOLDER: real login request. Nothing is checked here.
+export async function loginRequest({ username, password, turnstileToken }) {
+  void username;
+  void password;
+  void turnstileToken;
+  await fakeDelay(900);
+  failIfSimulating();
+  return { ok: true };
+}
+
+// BACKEND PLACEHOLDER: real signup request (multipart form data with the
+// COR / valid ID file). Nothing is saved here.
+export async function signupRequest(details) {
+  void details;
+  await fakeDelay(1000);
+  failIfSimulating();
+  return { ok: true };
+}
+
+// BACKEND PLACEHOLDER: real logout request.
+export async function logoutRequest() {
+  await fakeDelay(500);
+  failIfSimulating();
+  return { ok: true };
+}
+
+// BACKEND PLACEHOLDER: saves the person's Beestie profile.
+export async function saveBeestieProfile(profile) {
+  void profile;
+  await fakeDelay(700);
+  failIfSimulating();
+  return { ok: true };
+}
+
+// BACKEND PLACEHOLDER: finds or creates a conversation with another person
+// (a Keeper from a listing, or a Beestie). listingId is null for Beesties.
+export async function startConversation({ listingId = null, otherUserId }) {
+  void listingId;
+  void otherUserId;
+  await fakeDelay(600);
+  failIfSimulating();
   return { ok: true };
 }

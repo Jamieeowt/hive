@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { CheckCircle2, Flag } from "lucide-react";
+import ButtonSpinner from "./ButtonSpinner";
 import VerificationLock from "./VerificationLock";
 import { useSession } from "../context/session";
 import { REPORT_REASONS } from "../data/lookups";
+import { submitReport } from "../services/mockApi";
 import { can } from "../utils/permissions";
 import { playButtonSound } from "../utils/buttonSound";
 
@@ -17,14 +19,18 @@ export default function ReportListingForm({ listing }) {
   const [details, setDetails] = useState("");
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
-  // Keepers do not report their own listing.
+  // keepers do not report their own listing
   if (user.id === listing.keeper.id) return null;
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
     playButtonSound();
     setSubmitted(false);
+    setSubmitError("");
 
     if (!reason) {
       setError("Please select a reason for your report.");
@@ -32,11 +38,21 @@ export default function ReportListingForm({ listing }) {
     }
 
     setError("");
+    setIsSubmitting(true);
 
-    // BACKEND PLACEHOLDER: send { listingId, reason, details } to the API.
-    setReason("");
-    setDetails("");
-    setSubmitted(true);
+    try {
+      // BACKEND PLACEHOLDER: submitReport (services/mockApi.js) sends nothing
+      // yet. The real one should THROW an Error when the request fails.
+      await submitReport({ listingId: listing.id, reason, details });
+
+      setReason("");
+      setDetails("");
+      setSubmitted(true);
+    } catch {
+      setSubmitError("We couldn't send your report. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -75,9 +91,10 @@ export default function ReportListingForm({ listing }) {
                 setReason(event.target.value);
                 setError("");
               }}
+              disabled={isSubmitting}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "report-reason-error" : undefined}
-              className={`h-11 w-full rounded-xl border bg-white px-3 font-manrope text-sm text-[#1A141A] outline-none transition-colors ${
+              className={`h-11 w-full rounded-xl border bg-white px-3 font-manrope text-sm text-[#1A141A] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                 error
                   ? "border-red-500 ring-2 ring-red-500/20"
                   : "border-[#D3AF85]/50 focus:border-[#F4B315]"
@@ -114,21 +131,35 @@ export default function ReportListingForm({ listing }) {
               maxLength={MAX_DETAILS_LENGTH}
               value={details}
               onChange={(event) => setDetails(event.target.value)}
+              disabled={isSubmitting}
               placeholder="Provide extra context..."
-              className="w-full resize-y rounded-xl border border-[#D3AF85]/50 bg-white px-3 py-2.5 font-manrope text-sm text-[#1A141A] outline-none transition-colors placeholder:text-[#B5A69A] focus:border-[#F4B315]"
+              className="w-full resize-y rounded-xl border border-[#D3AF85]/50 bg-white px-3 py-2.5 font-manrope text-sm text-[#1A141A] outline-none transition-colors placeholder:text-[#B5A69A] focus:border-[#F4B315] disabled:cursor-not-allowed disabled:opacity-60"
             />
             <p className="ml-auto font-manrope text-xs text-[#8A7C76]">
               {details.length}/{MAX_DETAILS_LENGTH}
             </p>
           </div>
 
-          {/* Red on purpose: it is a warning action, not a HIVE yellow button */}
           <button
             type="submit"
-            className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-red-600 px-5 font-manrope font-bold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+            disabled={isSubmitting}
+            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 font-manrope font-bold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Submit Report
+            {isSubmitting ? (
+              <>
+                <ButtonSpinner />
+                Submitting...
+              </>
+            ) : (
+              "Submit Report"
+            )}
           </button>
+
+          {submitError && (
+            <p role="alert" className="mt-3 font-manrope text-xs text-red-600">
+              {submitError}
+            </p>
+          )}
 
           {submitted && (
             <p

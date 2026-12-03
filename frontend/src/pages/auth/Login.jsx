@@ -6,6 +6,7 @@ import HiveButton from "../../components/HiveButton";
 import ForgotPasswordModal from "../../components/ForgotPasswordModal";
 import TermsModal from "../../components/TermsModal";
 import { playButtonSound } from "../../utils/buttonSound";
+import { loginRequest } from "../../services/mockApi";
 import TurnstileWidget from "../../components/TurnstileWidget";
 import { LoaderCircle } from "lucide-react";
 
@@ -18,8 +19,9 @@ export default function Login() {
   const [turnstileError, setTurnstileError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  function handleLogin(event) {
+  async function handleLogin(event) {
     event.preventDefault();
+    if (isLoading) return;
     playButtonSound();
 
     const formData = new FormData(event.currentTarget);
@@ -40,17 +42,31 @@ export default function Login() {
     setErrors(newErrors);
     setLoginError("");
 
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
+    if (Object.keys(newErrors).length > 0) return;
 
     if (!turnstileToken) {
       setLoginError("Please complete the security verification.");
       return;
     }
 
-    // actual login submission of form and isLoading state will be handled by BE, only UI is provided by FE
+    setIsLoading(true);
+
+    try {
+      // BACKEND PLACEHOLDER: loginRequest (services/mockApi.js) checks nothing
+      // yet. The real one should THROW an Error (with a message such as
+      // "Incorrect username or password.") when login fails.
+      await loginRequest({ username, password, turnstileToken });
+
+      // BACKEND PLACEHOLDER: on success, save the logged-in user and go to
+      // "/hives" here.
+    } catch (error) {
+      setLoginError(
+        error.message ||
+          "We couldn't log you in. Please check your connection and try again.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (

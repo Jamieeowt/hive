@@ -1,11 +1,17 @@
 import { useState, useEffect } from "react";
-import { NavLink, Link, useNavigate } from "react-router-dom";
-import { LogOut, Menu, X, Lock, TriangleAlert, BadgeCheck } from "lucide-react";
-import hiveLogo from "../assets/hive-logo.PNG";
+import { NavLink, Link } from "react-router-dom";
+import {
+  Menu,
+  X,
+  Lock,
+  TriangleAlert,
+  BadgeCheck,
+  Settings as SettingsIcon,
+} from "lucide-react";
+import hiveLogoName from "../assets/hive-logo-name.png";
 import { useSession } from "../context/session";
 import { getNavItemsForUser, isItemLocked } from "../config/navItems";
 import { getUnverifiedLabel } from "../utils/permissions";
-import { playButtonSound } from "../utils/buttonSound";
 
 const desktopLinkClass =
   (locked) =>
@@ -24,6 +30,14 @@ const mobileLinkClass =
         ? "bg-[#F4B315]/25 text-[#8E5915]"
         : `${locked ? "text-[#5A5248]" : "text-[#423738]"} hover:bg-[#FFF3D0] hover:text-[#8E5915]`
     }`;
+
+// The round Settings (gear) button on the right side of the navbar.
+const settingsLinkClass = ({ isActive }) =>
+  `flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors ${
+    isActive
+      ? "border-[#E59312] bg-[#F4B315]/25 text-[#8E5915]"
+      : "border-[#D3AF85] text-[#423738] hover:bg-[#FFF3D0] hover:text-[#8E5915]"
+  }`;
 
 // Menu text, plus a padlock when the item is locked.
 function NavItemLabel({ item, locked }) {
@@ -69,8 +83,7 @@ function RoleBadge({ user }) {
 }
 
 export default function Navbar() {
-  const { user, logout } = useSession();
-  const navigate = useNavigate();
+  const { user } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const items = getNavItemsForUser(user);
@@ -87,31 +100,23 @@ export default function Navbar() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen]);
 
-  function handleLogout() {
-    playButtonSound();
-    setMenuOpen(false);
-    logout();
-    navigate("/");
-  }
-
+  // "sticky top-0 z-40" keeps the bar fixed at the top of the screen.
+  // (It only works because AppLayout uses overflow-x-clip, not -hidden.)
   return (
     <header className="sticky top-0 z-40 border-b border-[#D3AF85]/50 bg-[#FFFCF5]/95 shadow-[0_2px_12px_rgba(66,55,56,0.08)] backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        {/* Logo */}
+        {/* Logo (picture with the HIVE name) */}
         <Link
           to="/hives"
           aria-label="HIVE – go to Hives Hub"
-          className="flex shrink-0 items-center gap-2 rounded-lg"
+          className="flex shrink-0 items-center rounded-lg"
         >
           <img
-            src={hiveLogo}
+            src={hiveLogoName}
             alt=""
             aria-hidden="true"
-            className="h-11 w-11 object-contain sm:h-11 sm:w-11 lg:h-12 lg:w-12 xl:h-13 xl:w-13"
+            className="h-10 w-auto object-contain sm:h-11 lg:h-12"
           />
-          <span className="font-cinzel text-2xl font-bold tracking-wide text-[#8E5915]">
-            HIVE
-          </span>
         </Link>
 
         {/* Desktop navigation */}
@@ -133,36 +138,36 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* Desktop user area */}
-        <div className="hidden shrink-0 items-center gap-3 lg:flex">
-          <div className="flex items-center gap-2">
+        {/* Right side: user info (desktop), Settings icon, mobile menu button */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="hidden items-center gap-2 lg:flex">
             <span className="hidden font-manrope text-sm font-semibold text-[#423738] xl:inline">
               {user.username}
             </span>
             <RoleBadge user={user} />
           </div>
 
+          <NavLink
+            to="/settings"
+            aria-label="Settings"
+            title="Settings"
+            onClick={() => setMenuOpen(false)}
+            className={settingsLinkClass}
+          >
+            <SettingsIcon size={20} aria-hidden="true" />
+          </NavLink>
+
           <button
             type="button"
-            onClick={handleLogout}
-            className="flex items-center gap-1.5 rounded-full border border-[#D3AF85] px-3 py-2 font-manrope text-sm font-semibold text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915]"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915] lg:hidden"
           >
-            <LogOut size={16} aria-hidden="true" />
-            Log Out
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
-
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          onClick={() => setMenuOpen((open) => !open)}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915] lg:hidden"
-        >
-          {menuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
       </div>
 
       {/* Mobile / tablet menu */}
@@ -191,15 +196,6 @@ export default function Navbar() {
               );
             })}
           </nav>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#D3AF85] px-4 py-3 font-manrope text-sm font-semibold text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915]"
-          >
-            <LogOut size={16} aria-hidden="true" />
-            Log Out
-          </button>
         </div>
       )}
     </header>

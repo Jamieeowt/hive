@@ -1,13 +1,6 @@
-// Round picture for a person: their Beestie avatar if they have one,
-// otherwise an emoji or their initials.
-//
-// The PNG avatars are read from src/assets/avatars/ by file name
-// (honey-bee.png, night-owl.png, ...). A missing file falls back to an emoji,
-// so avatars you have not added yet still look fine.
-const AVATAR_IMAGES = import.meta.glob("../assets/avatars/*.png", {
-  eager: true,
-  import: "default",
-});
+// The pictures come from data/avatars.js (the same list as the avatar
+// picker). An avatar without a picture falls back to an emoji.
+import { AVATARS } from "../data/avatars";
 
 const AVATAR_EMOJI = {
   "honey-bee": "🐝",
@@ -31,7 +24,7 @@ function getInitials(name = "") {
 
 export default function PersonAvatar({ avatarKey, name, size = 44 }) {
   const image = avatarKey
-    ? AVATAR_IMAGES[`../assets/avatars/${avatarKey}.png`]
+    ? AVATARS.find((avatar) => avatar.id === avatarKey)?.src
     : null;
   const emoji = avatarKey ? AVATAR_EMOJI[avatarKey] : null;
 

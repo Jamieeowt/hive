@@ -2,51 +2,79 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Building2 } from "lucide-react";
 import EmptyState from "../../components/EmptyState";
+import ErrorState from "../../components/ErrorState";
 import HiveButton from "../../components/HiveButton";
 import MyListingCard from "../../components/MyListingCard";
+import MyListingCardSkeleton from "../../components/MyListingCardSkeleton";
 import PageHeader from "../../components/PageHeader";
 import { useSession } from "../../context/session";
-import { MOCK_LISTINGS } from "../../data/mockListings";
-import { updateListingStatus } from "../../services/mockApi";
+import useAsyncData from "../../hooks/useAsyncData";
+import { fetchMyListings, updateListingStatus } from "../../services/mockApi";
 import { playButtonSound } from "../../utils/buttonSound";
 
 export default function MyListings() {
   const { user } = useSession();
 
+  // BACKEND PLACEHOLDER: fetchMyListings (services/mockApi.js) will become a
+  // real request for the logged-in Keeper's listings.
+  const {
+    data: myListings,
+    error,
+    isLoading,
+    retry,
+  } = useAsyncData(fetchMyListings, user.id);
+
   // Status changes made on this screen. Only lives until the page reloads,
   // because nothing is saved (see services/mockApi.js).
   const [statusById, setStatusById] = useState({});
-
-  // BACKEND PLACEHOLDER: replace with the Keeper's real listings from the API.
-  // For now: the mock listings posted by the logged-in (mock) Keeper.
-  const myListings = MOCK_LISTINGS.filter(
-    (listing) => listing.keeper.id === user.id,
-  );
 
   async function handleUpdateStatus(listingId, status) {
     await updateListingStatus({ listingId, status });
     setStatusById((previous) => ({ ...previous, [listingId]: status }));
   }
 
+  const postButton = (
+    <HiveButton
+      as={Link}
+      to="/post-room"
+      onClick={playButtonSound}
+      fullWidth={false}
+      marginTop={false}
+    >
+      + Post a New Room
+    </HiveButton>
+  );
+
   return (
     <>
       <PageHeader
-        title={`My Property Listings (${myListings.length})`}
-        subtitle="Review and manage the rooms you posted."
-        actions={
-          <HiveButton
-            as={Link}
-            to="/post-room"
-            onClick={playButtonSound}
-            fullWidth={false}
-            marginTop={false}
-          >
-            + Post a New Room
-          </HiveButton>
+        title={
+          myListings
+            ? `My Property Listings (${myListings.length})`
+            : "My Property Listings"
         }
+        subtitle="Review and manage the rooms you posted."
+        actions={postButton}
       />
 
-      {myListings.length === 0 ? (
+      {isLoading ? (
+        <div role="status" aria-busy="true">
+          <span className="sr-only">Loading your listings...</span>
+          <ul aria-hidden="true" className="flex flex-col gap-4">
+            {[1, 2, 3].map((item) => (
+              <li key={item}>
+                <MyListingCardSkeleton />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : error ? (
+        <ErrorState
+          title="We couldn't load your listings"
+          message="Please check your internet connection and try again."
+          onRetry={retry}
+        />
+      ) : myListings.length === 0 ? (
         <EmptyState
           icon={Building2}
           title="No listings yet"

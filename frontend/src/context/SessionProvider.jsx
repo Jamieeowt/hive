@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SessionContext } from "./session";
 import { MOCK_USERS, DEFAULT_MOCK_USER_KEY } from "../data/mockUsers";
+import { logoutRequest } from "../services/mockApi";
 
 // TEMPORARY: remembers which mock user the dev switcher picked, so a page
 // refresh does not reset it. Removed when real login exists.
@@ -33,8 +34,11 @@ export default function SessionProvider({ children }) {
   }
 
   function logout() {
-    // BACKEND PLACEHOLDER: call the real logout endpoint here once it exists.
-    // For now the Navbar just sends the user back to the login page.
+    async function logout() {
+      // BACKEND PLACEHOLDER: replace logoutRequest (services/mockApi.js) with
+      // the real logout request. If it throws, the Log Out buttons show an error.
+      await logoutRequest();
+    }
   }
 
   const value = {

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Send, Trash2, X } from "lucide-react";
-import hiveLogo from "../assets/hive-logo.PNG";
+import hiveMascot from "../assets/hive-mascot.PNG";
 import { clearBuzzBotChat, sendBuzzBotMessage } from "../services/mockApi";
 import { playButtonSound } from "../utils/buttonSound";
 
 // ----- Icon crop -----
-const ICON_ZOOM = 2.5;
+const ICON_ZOOM = 2.2;
 const ICON_FOCUS_X = 50;
 const ICON_FOCUS_Y = 10;
 
@@ -18,10 +18,10 @@ function BuzzBotIcon({ className = "" }) {
   return (
     <span
       aria-hidden="true"
-      className={`block shrink-0 overflow-hidden rounded-full bg-[#FFF3D0] ${className}`}
+      className={`block shrink-0 overflow-hidden rounded-full ${className}`}
     >
       <img
-        src={hiveLogo}
+        src={hiveMascot}
         alt=""
         className="h-full w-full object-cover"
         style={{

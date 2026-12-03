@@ -24,12 +24,14 @@ export const NAV_ITEMS = [
     label: "Post a Room",
     to: "/post-room",
     roles: ["keeper"],
+    requiresVerification: true,
   },
   {
     key: "my-listings",
     label: "My Listings",
     to: "/my-listings",
     roles: ["keeper"],
+    requiresVerification: true,
   },
   {
     key: "messages",
@@ -37,12 +39,6 @@ export const NAV_ITEMS = [
     to: "/messages",
     roles: ["seeker", "keeper"],
     requiresVerification: true,
-  },
-  {
-    key: "settings",
-    label: "Settings",
-    to: "/settings",
-    roles: ["seeker", "keeper"],
   },
 ];
 

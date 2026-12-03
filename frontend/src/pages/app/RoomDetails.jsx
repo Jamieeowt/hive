@@ -1,17 +1,20 @@
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, MapPin, Search, TriangleAlert } from "lucide-react";
 import EmptyState from "../../components/EmptyState";
+import ErrorState from "../../components/ErrorState";
 import HiveButton from "../../components/HiveButton";
 import KeeperActionCard from "../../components/KeeperActionCard";
 import ListingDetailsCard from "../../components/ListingDetailsCard";
 import ListingGallery from "../../components/ListingGallery";
 import ReportListingForm from "../../components/ReportListingForm";
 import ReviewsSection from "../../components/ReviewsSection";
+import RoomDetailsSkeleton from "../../components/RoomDetailsSkeleton";
 import Tag from "../../components/Tag";
-import { getListingById } from "../../data/mockListings";
+import useAsyncData from "../../hooks/useAsyncData";
+import { fetchListingById } from "../../services/mockApi";
 import { playButtonSound } from "../../utils/buttonSound";
 
-// Colour of the status tag (Available / Occupied / Removed / Taken Down).
+// Color of the status tag (Available / Occupied / Removed / Taken Down).
 const STATUS_TONES = {
   Available: "green",
   Occupied: "gray",
@@ -25,9 +28,42 @@ const backLinkClass =
 export default function RoomDetails() {
   // "listingId" comes from the route path "hives/:listingId" in App.jsx.
   const { listingId } = useParams();
-  const listing = getListingById(listingId);
 
-  // Wrong or old address, e.g. /hives/9999
+  // BACKEND PLACEHOLDER: fetchListingById (services/mockApi.js) will become a
+  // real request. It returns null when the listing does not exist.
+  const {
+    data: listing,
+    error,
+    isLoading,
+    retry,
+  } = useAsyncData(fetchListingById, listingId);
+
+  // 1. Waiting for the data
+  if (isLoading) return <RoomDetailsSkeleton />;
+
+  // 2. The request failed (slow or no internet, server error)
+  if (error) {
+    return (
+      <ErrorState
+        title="We couldn't load this hive"
+        message="Please check your internet connection and try again."
+        onRetry={retry}
+        extra={
+          <HiveButton
+            as={Link}
+            to="/hives"
+            onClick={playButtonSound}
+            fullWidth={false}
+            marginTop={false}
+          >
+            Back to Hives Hub
+          </HiveButton>
+        }
+      />
+    );
+  }
+
+  // 3. Wrong or old address, e.g. /hives/9999
   if (!listing) {
     return (
       <EmptyState
@@ -45,7 +81,7 @@ export default function RoomDetails() {
           </HiveButton>
         }
       >
-        This listing may have been removed, or the link may be incorrect.
+        This listing may have been removed or the link may be incorrect.
       </EmptyState>
     );
   }

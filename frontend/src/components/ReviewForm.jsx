@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { CheckCircle2, Upload } from "lucide-react";
 import HiveButton from "./HiveButton";
+import ButtonSpinner from "./ButtonSpinner";
+import { submitReview } from "../services/mockApi";
 import { REVIEW_RATING_OPTIONS, RESIDENCY_OPTIONS } from "../data/lookups";
 import { validateUploadFile } from "../utils/fileValidation";
 import { playButtonSound } from "../utils/buttonSound";
@@ -28,20 +30,24 @@ function ErrorText({ id, children }) {
 // onSubmitted({ rating, tenantStatus, comment }) is called when the form is
 // valid. BACKEND PLACEHOLDER: this is where the review (with the proof file)
 // will be sent to the server later.
-export default function ReviewForm({ onSubmitted }) {
+export default function ReviewForm({ listingId, onSubmitted }) {
   const [rating, setRating] = useState("");
   const [residency, setResidency] = useState("");
   const [proofFile, setProofFile] = useState(null);
   const [comment, setComment] = useState("");
   const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState(false);
-  // Changing this key empties the file input after a successful submit.
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  // changing this key empties the file input after a successful submit
   const [fileInputKey, setFileInputKey] = useState(0);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
     playButtonSound();
     setSuccess(false);
+    setSubmitError("");
 
     const nextErrors = {};
 
@@ -63,18 +69,32 @@ export default function ReviewForm({ onSubmitted }) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    onSubmitted({
+    const review = {
       rating: Number(rating),
       tenantStatus: residency,
       comment: comment.trim(),
-    });
+    };
 
-    setRating("");
-    setResidency("");
-    setProofFile(null);
-    setComment("");
-    setFileInputKey((key) => key + 1);
-    setSuccess(true);
+    setIsSubmitting(true);
+
+    try {
+      // BACKEND PLACEHOLDER: submitReview (services/mockApi.js) uploads
+      // nothing yet. The real one should THROW an Error when it fails.
+      await submitReview({ listingId, ...review, proofFile });
+
+      onSubmitted(review);
+
+      setRating("");
+      setResidency("");
+      setProofFile(null);
+      setComment("");
+      setFileInputKey((key) => key + 1);
+      setSuccess(true);
+    } catch {
+      setSubmitError("We couldn't submit your review. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -209,9 +229,22 @@ export default function ReviewForm({ onSubmitted }) {
         </div>
       </div>
 
-      <HiveButton type="submit" marginTop={false}>
-        Submit Review for Verification
+      <HiveButton type="submit" marginTop={false} disabled={isSubmitting}>
+        {isSubmitting ? (
+          <>
+            <ButtonSpinner />
+            Submitting review...
+          </>
+        ) : (
+          "Submit Review for Verification"
+        )}
       </HiveButton>
+
+      {submitError && (
+        <p role="alert" className="font-manrope text-xs text-red-600">
+          {submitError}
+        </p>
+      )}
 
       {success && (
         <p

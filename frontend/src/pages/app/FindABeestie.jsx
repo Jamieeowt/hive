@@ -2,13 +2,16 @@ import { useState } from "react";
 import { CheckCircle2, Pencil, SlidersHorizontal, Users } from "lucide-react";
 import BeestieCard from "../../components/BeestieCard";
 import BeestieFilters from "../../components/BeestieFilters";
+import BeestiePageSkeleton from "../../components/BeestiePageSkeleton";
 import BeestieProfileForm from "../../components/BeestieProfileForm";
 import EmptyState from "../../components/EmptyState";
+import ErrorState from "../../components/ErrorState";
 import MyBeestieCard from "../../components/MyBeestieCard";
 import PageHeader from "../../components/PageHeader";
 import { useBeestieProfile } from "../../context/beestieProfile";
 import { useSession } from "../../context/session";
-import { MOCK_BEESTIES } from "../../data/mockBeesties";
+import useAsyncData from "../../hooks/useAsyncData";
+import { fetchBeesties, saveBeestieProfile } from "../../services/mockApi";
 import {
   DEFAULT_BEESTIE_FILTERS,
   countActiveBeestieFilters,
@@ -25,7 +28,7 @@ function isLaptopOrBigger() {
 }
 
 // The Active Roommate Hub: your profile, the filters, and the Beestie cards.
-function BeestieHub({ profile, notice, onEdit }) {
+function BeestieHub({ beesties, profile, notice, onEdit }) {
   const { user } = useSession();
 
   // "draft" = what is being typed; "applied" = what is actually used.
@@ -34,8 +37,8 @@ function BeestieHub({ profile, notice, onEdit }) {
   const [filterError, setFilterError] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(isLaptopOrBigger);
 
-  // Never show yourself in the list. BACKEND PLACEHOLDER: API gives the list.
-  const others = MOCK_BEESTIES.filter((beestie) => beestie.userId !== user.id);
+  // Never show yourself in the list.
+  const others = beesties.filter((beestie) => beestie.userId !== user.id);
   const results = filterBeesties(others, applied, profile, user.sex);
   const activeCount = countActiveBeestieFilters(applied);
 
@@ -191,8 +194,23 @@ export default function FindABeestie() {
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
 
-  function handleSave(data) {
+  // BACKEND PLACEHOLDER: fetchBeesties (services/mockApi.js) will become a
+  // real request. NOTE FOR THE BACKEND TEAM: the person's own profile still
+  // comes from context/BeestieProfileProvider.jsx (browser storage for now).
+  const {
+    data: beesties,
+    error,
+    isLoading,
+    retry,
+  } = useAsyncData(fetchBeesties);
+
+  // If this throws, the form shows its own error message and stays open.
+  async function handleSave(data) {
     const isFirstSetup = !profile;
+
+    // BACKEND PLACEHOLDER: saveBeestieProfile does not save anything yet.
+    await saveBeestieProfile(data);
+
     saveProfile(data);
     setEditing(false);
     setNotice(
@@ -202,7 +220,27 @@ export default function FindABeestie() {
     );
   }
 
-  // No profile yet (or editing): show the setup form.
+  // 1. Waiting for the data
+  if (isLoading) return <BeestiePageSkeleton />;
+
+  // 2. The request failed (slow or no internet, server error)
+  if (error) {
+    return (
+      <>
+        <PageHeader
+          title="Find a Beestie!"
+          subtitle="Discover roommates who match your preferences."
+        />
+        <ErrorState
+          title="We couldn't load the Beesties Finder"
+          message="Please check your internet connection and try again."
+          onRetry={retry}
+        />
+      </>
+    );
+  }
+
+  // 3. No profile yet (or editing): show the setup form.
   if (!profile || editing) {
     return (
       <>
@@ -223,6 +261,7 @@ export default function FindABeestie() {
   return (
     <BeestieHub
       key={user.id}
+      beesties={beesties}
       profile={profile}
       notice={notice}
       onEdit={() => {

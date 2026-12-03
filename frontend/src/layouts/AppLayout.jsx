@@ -1,13 +1,18 @@
-import { Outlet } from "react-router-dom";
+import { Suspense } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import BuzzBotWidget from "../components/BuzzBotWidget";
 import DevRoleSwitcher from "../components/DevRoleSwitcher";
+import PageLoader from "../components/PageLoader";
+import RouteErrorBoundary from "../components/RouteErrorBoundary";
 import honeycombBg from "../assets/honeycomb-bg.jpg";
 
 // The shared frame for every page after login (Seeker AND Keeper).
 export default function AppLayout() {
+  const location = useLocation();
+
   return (
-    <div className="relative flex min-h-svh flex-col overflow-x-hidden bg-[#FFF9E8] font-manrope text-[#1A141A]">
+    <div className="relative flex min-h-svh flex-col overflow-x-clip bg-[#FFF9E8] font-manrope text-[#1A141A]">
       {/* skip link for keyboard users */}
       <a
         href="#main-content"
@@ -35,7 +40,13 @@ export default function AppLayout() {
         id="main-content"
         className="relative z-10 mx-auto min-h-0 w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8"
       >
-        <Outlet />
+        {/* The Navbar stays visible while a page downloads or if it fails.
+            key={pathname} clears an old error when you go to another page. */}
+        <RouteErrorBoundary key={location.pathname}>
+          <Suspense fallback={<PageLoader label="Loading page..." />}>
+            <Outlet />
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
 
       {/* BuzzBot chat widget: shown on every page after login */}

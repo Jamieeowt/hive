@@ -1,6 +1,7 @@
 import bee from "../assets/bee.svg";
 import beehive from "../assets/beehive.svg";
 import hiveLogo from "../assets/hive-logo.PNG";
+import hiveLogoName from "../assets/hive-logo-name.png";
 import honeyDrips from "../assets/honeydrip.svg";
 import honeycombBg from "../assets/honeycomb-bg.jpg";
 import buildings from "../assets/buildings.svg";
@@ -81,26 +82,15 @@ export default function AuthLayout({
         {/* Login welcome section */}
         {isLogin && (
           <section className="relative mx-auto flex w-full max-w-lg flex-col items-center text-center">
-            <p className="font-manrope text-s font-extrabold tracking-[0.2em] text-[#8E5915]">
-              WELCOME TO
-            </p>
-
-            {/* HIVE logo */}
-            <div className="mt-2 flex items-center justify-center gap-2">
-              <img
-                src={hiveLogo}
-                alt=""
-                aria-hidden="true"
-                className="h-15 w-15 object-contain sm:h-15 sm:w-15 lg:h-16 lg:w-16 xl:h-17 xl:w-17"
-              />
-
-              <span className="font-cinzel text-3xl font-bold tracking-wide text-[#8E5915] sm:text-3xl lg:text-4xl xl:text-5xl">
-                HIVE
-              </span>
-            </div>
+            {/* HIVE logo name */}
+            <img
+              src={hiveLogoName}
+              alt="HIVE"
+              className="h-auto w-44 object-contain sm:w-52 lg:w-56 xl:w-64"
+            />
 
             {/* HIVE slogan */}
-            <p className="mt-1 font-manrope text-sm italic text-[#70420F] sm:text-base">
+            <p className="mt-2 font-manrope text-sm italic text-[#70420F] sm:text-base">
               "Find the place where you beelong."
             </p>
 

@@ -4,7 +4,10 @@ import { CheckCircle2, Clock, LoaderCircle } from "lucide-react";
 import HiveButton from "../../components/HiveButton";
 import Tag from "../../components/Tag";
 import { useSession } from "../../context/session";
-import { updateProfile } from "../../services/mockApi";
+import ErrorState from "../../components/ErrorState";
+import SettingsSkeleton from "../../components/SettingsSkeleton";
+import useAsyncData from "../../hooks/useAsyncData";
+import { fetchAccount, updateProfile } from "../../services/mockApi";
 import { playButtonSound } from "../../utils/buttonSound";
 
 // NOTE FOR THE TEAM: the database column `user.sex` only allows Male, Female
@@ -100,6 +103,8 @@ function SettingsForm({ user }) {
   const [sex, setSex] = useState(user.sex);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("idle"); // "idle" | "saving" | "saved"
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   const isKeeper = user.role === "keeper";
   const dirty =
@@ -150,10 +155,19 @@ function SettingsForm({ user }) {
     }
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    if (isLoggingOut) return;
     playButtonSound();
-    logout();
-    navigate("/");
+    setIsLoggingOut(true);
+    setLogoutError("");
+
+    try {
+      await logout();
+      navigate("/");
+    } catch {
+      setIsLoggingOut(false);
+      setLogoutError("We couldn't log you out. Please try again.");
+    }
   }
 
   return (
@@ -336,10 +350,28 @@ function SettingsForm({ user }) {
       <button
         type="button"
         onClick={handleLogout}
-        className="flex h-12 w-full items-center justify-center rounded-xl bg-red-600 font-manrope font-bold text-white transition-colors hover:bg-red-700"
+        disabled={isLoggingOut}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 font-manrope font-bold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        Log Out
+        {isLoggingOut ? (
+          <>
+            <LoaderCircle
+              size={18}
+              className="animate-spin"
+              aria-hidden="true"
+            />
+            Logging out...
+          </>
+        ) : (
+          "Log Out"
+        )}
       </button>
+
+      {logoutError && (
+        <p role="alert" className="mt-2 font-manrope text-xs text-red-600">
+          {logoutError}
+        </p>
+      )}
     </div>
   );
 }
@@ -347,6 +379,27 @@ function SettingsForm({ user }) {
 export default function Settings() {
   const { user } = useSession();
 
-  // key={user.id}: the form starts fresh if the (dev) user changes.
-  return <SettingsForm key={user.id} user={user} />;
+  // BACKEND PLACEHOLDER: fetchAccount (services/mockApi.js) will become a
+  // real request for the account details.
+  const {
+    data: account,
+    error,
+    isLoading,
+    retry,
+  } = useAsyncData(fetchAccount, user.id);
+
+  if (isLoading) return <SettingsSkeleton />;
+
+  if (error || !account) {
+    return (
+      <ErrorState
+        title="We couldn't load your settings"
+        message="Please check your internet connection and try again."
+        onRetry={retry}
+      />
+    );
+  }
+
+  // key={account.id}: the form starts fresh if the (dev) user changes.
+  return <SettingsForm key={account.id} user={account} />;
 }

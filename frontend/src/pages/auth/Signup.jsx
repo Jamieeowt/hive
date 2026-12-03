@@ -4,6 +4,7 @@ import AuthLayout from "../../components/AuthLayout";
 import AuthInput from "../../components/AuthInput";
 import HiveButton from "../../components/HiveButton";
 import { playButtonSound } from "../../utils/buttonSound";
+import { signupRequest } from "../../services/mockApi";
 import TermsModal from "../../components/TermsModal";
 import TurnstileWidget from "../../components/TurnstileWidget";
 import { LoaderCircle } from "lucide-react";
@@ -18,6 +19,7 @@ export default function Signup() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileError, setTurnstileError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [signupError, setSignupError] = useState("");
 
   function handleAccountTypeChange(event) {
     const selectedType = event.target.value;
@@ -42,9 +44,11 @@ export default function Signup() {
     }
   }
 
-  function handleSignup(event) {
+  async function handleSignup(event) {
     event.preventDefault();
+    if (isLoading) return;
     playButtonSound();
+    setSignupError("");
 
     const formData = new FormData(event.currentTarget);
 
@@ -151,7 +155,35 @@ export default function Signup() {
     if (Object.keys(newErrors).length > 0) {
       return;
     }
-    setShowSuccess(true);
+
+    setIsLoading(true);
+
+    try {
+      // BACKEND PLACEHOLDER: signupRequest (services/mockApi.js) saves nothing
+      // yet. The real one should THROW an Error (with a message such as
+      // "That username is already taken.") when signup fails.
+      await signupRequest({
+        accountType,
+        firstName,
+        lastName,
+        username,
+        email,
+        contactNo,
+        sex,
+        password,
+        validIdType,
+        document: accountType === "seeker" ? corFile : idFile,
+      });
+
+      setShowSuccess(true);
+    } catch (error) {
+      setSignupError(
+        error.message ||
+          "We couldn't create your account. Please check your connection and try again.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   const selectClass = (hasError) =>
@@ -616,6 +648,12 @@ export default function Signup() {
               </p>
             )}
           </div>
+
+          {signupError && (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              {signupError}
+            </p>
+          )}
 
           <HiveButton type="submit" disabled={isLoading}>
             {isLoading ? (

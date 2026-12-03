@@ -1,17 +1,22 @@
+import { lazy } from "react";
 import { Routes, Route } from "react-router-dom";
 import Login from "./pages/auth/Login";
 import Signup from "./pages/auth/Signup";
+import NotFound from "./pages/NotFound";
 import BeeCursor from "./components/BeeCursor";
 import AppLayout from "./layouts/AppLayout";
 import RoleRoute from "./components/RoleRoute";
-import HivesHub from "./pages/app/HivesHub";
-import RoomDetails from "./pages/app/RoomDetails";
-import FindABeestie from "./pages/app/FindABeestie";
-import PostRoom from "./pages/app/PostRoom";
-import MyListings from "./pages/app/MyListings";
-import EditListing from "./pages/app/EditListing";
-import Messages from "./pages/app/Messages";
-import Settings from "./pages/app/Settings";
+
+// These pages loads only when they are opened. While they load,
+// AppLayout shows a loader or an error screen if the load fails.
+const HivesHub = lazy(() => import("./pages/app/HivesHub"));
+const RoomDetails = lazy(() => import("./pages/app/RoomDetails"));
+const FindABeestie = lazy(() => import("./pages/app/FindABeestie"));
+const PostRoom = lazy(() => import("./pages/app/PostRoom"));
+const MyListings = lazy(() => import("./pages/app/MyListings"));
+const EditListing = lazy(() => import("./pages/app/EditListing"));
+const Messages = lazy(() => import("./pages/app/Messages"));
+const Settings = lazy(() => import("./pages/app/Settings"));
 
 function App() {
   return (
@@ -51,6 +56,9 @@ function App() {
             />
           </Route>
         </Route>
+
+        {/* Any other address, like /randomaddress */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   );

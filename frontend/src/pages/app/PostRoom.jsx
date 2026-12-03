@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, TriangleAlert } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import HiveButton from "../../components/HiveButton";
 import ListingForm from "../../components/ListingForm";
 import PageHeader from "../../components/PageHeader";
-import { useSession } from "../../context/session";
 import { submitListing } from "../../services/mockApi";
 import { formatPesoWhole } from "../../utils/formatters";
 import { playButtonSound } from "../../utils/buttonSound";
 
+// Only verified Keepers can open this page (see config/navItems.js and
+// components/RoleRoute.jsx).
 export default function PostRoom() {
-  const { user } = useSession();
   const [posted, setPosted] = useState(null);
   // Changing this key gives "Post Another Room" a fresh, empty form.
   const [formKey, setFormKey] = useState(0);
@@ -42,28 +42,6 @@ export default function PostRoom() {
         title="Post a Room"
         subtitle="Publish a room or bedspace listing."
       />
-
-      {!user.isVerified && (
-        <div className="mx-auto mb-4 flex max-w-3xl items-start gap-2 rounded-xl border border-[#F4B315]/60 bg-[#FFF3D0] p-3 font-manrope text-xs leading-5 text-[#70420F]">
-          <TriangleAlert
-            size={16}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0"
-          />
-          <p>
-            <span className="font-bold">Your account is not verified yet.</span>{" "}
-            You can post rooms, but your listings will show an{" "}
-            <span className="font-bold">Unverified Keeper</span> tag until your
-            valid ID is approved.{" "}
-            <Link
-              to="/settings"
-              className="font-bold underline hover:text-[#8E5915]"
-            >
-              Check your verification status
-            </Link>
-          </p>
-        </div>
-      )}
 
       {posted ? (
         <section

@@ -3,9 +3,11 @@ import { Search, SlidersHorizontal } from "lucide-react";
 import PageHeader from "../../components/PageHeader";
 import HiveFilters from "../../components/HiveFilters";
 import HiveCard from "../../components/HiveCard";
+import HiveCardSkeleton from "../../components/HiveCardSkeleton";
 import EmptyState from "../../components/EmptyState";
-import { MOCK_LISTINGS } from "../../data/mockListings";
-import { getRatingSummary } from "../../data/mockReviews";
+import ErrorState from "../../components/ErrorState";
+import useAsyncData from "../../hooks/useAsyncData";
+import { fetchListings } from "../../services/mockApi";
 import {
   DEFAULT_FILTERS,
   filterListings,
@@ -13,12 +15,6 @@ import {
   countActiveFilters,
 } from "../../utils/listingFilters";
 import { playButtonSound } from "../../utils/buttonSound";
-
-// BACKEND PLACEHOLDER: listings (with their rating) will come from the API.
-const LISTINGS = MOCK_LISTINGS.map((listing) => ({
-  ...listing,
-  rating: getRatingSummary(listing.id),
-}));
 
 // "Laptop or bigger" screen (same breakpoint as Tailwind's "lg").
 const LAPTOP_QUERY = "(min-width: 1024px)";
@@ -28,6 +24,15 @@ function isLaptopOrBigger() {
 }
 
 export default function HivesHub() {
+  // BACKEND PLACEHOLDER: fetchListings (services/mockApi.js) will become a
+  // real request. Loading and error screens below work with it automatically.
+  const {
+    data: listings,
+    error,
+    isLoading,
+    retry,
+  } = useAsyncData(fetchListings);
+
   // "draft" = what the person is typing; "applied" = what is actually used
   // after pressing Apply.
   const [draft, setDraft] = useState(DEFAULT_FILTERS);
@@ -38,8 +43,9 @@ export default function HivesHub() {
   // tablets. To start closed everywhere, change this to: useState(false)
   const [filtersOpen, setFiltersOpen] = useState(isLaptopOrBigger);
 
-  const results = filterListings(LISTINGS, applied);
+  const results = listings ? filterListings(listings, applied) : [];
   const activeCount = countActiveFilters(applied);
+  const hasData = !isLoading && !error;
 
   function updateDraft(field, value) {
     setDraft((previous) => ({ ...previous, [field]: value }));
@@ -100,8 +106,11 @@ export default function HivesHub() {
           role="status"
           className="font-manrope text-sm font-semibold text-[#423738]"
         >
-          Showing {results.length} available{" "}
-          {results.length === 1 ? "listing" : "listings"}
+          {isLoading && "Loading available listings..."}
+          {hasData &&
+            `Showing ${results.length} available ${
+              results.length === 1 ? "listing" : "listings"
+            }`}
         </p>
       </div>
 
@@ -128,8 +137,31 @@ export default function HivesHub() {
           />
         </aside>
 
-        <section aria-label="Available listings" className="min-w-0">
-          {results.length > 0 ? (
+        <section
+          aria-label="Available listings"
+          aria-busy={isLoading}
+          className="min-w-0"
+        >
+          {isLoading ? (
+            <ul
+              aria-hidden="true"
+              className={`grid gap-4 sm:grid-cols-2 ${
+                filtersOpen ? "xl:grid-cols-3" : "lg:grid-cols-3"
+              }`}
+            >
+              {[1, 2, 3, 4, 5, 6].map((item) => (
+                <li key={item} className="flex min-w-0">
+                  <HiveCardSkeleton />
+                </li>
+              ))}
+            </ul>
+          ) : error ? (
+            <ErrorState
+              title="We couldn't load the property listings"
+              message="Please check your internet connection and try again."
+              onRetry={retry}
+            />
+          ) : results.length > 0 ? (
             <ul
               className={`grid gap-4 sm:grid-cols-2 ${
                 filtersOpen ? "xl:grid-cols-3" : "lg:grid-cols-3"

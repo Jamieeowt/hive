@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Lock, MessageCircle, Phone, TriangleAlert } from "lucide-react";
 import HiveButton from "./HiveButton";
+import ButtonSpinner from "./ButtonSpinner";
+import { startConversation } from "../services/mockApi";
 import Tag from "./Tag";
 import { useSession } from "../context/session";
 import { can } from "../utils/permissions";
@@ -13,17 +15,35 @@ import { playButtonSound } from "../utils/buttonSound";
 export default function KeeperActionCard({ listing }) {
   const { user } = useSession();
   const [showMessagingNotice, setShowMessagingNotice] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
+  const [inquireError, setInquireError] = useState("");
 
   const { keeper } = listing;
 
   // Is the person looking at this page the Keeper who posted the listing?
   const isOwner = user.id === keeper.id;
 
-  function handleInquire() {
+  async function handleInquire() {
+    if (isOpening) return;
     playButtonSound();
-    // BACKEND PLACEHOLDER (Phase 5): open or create a conversation with
-    // this Keeper in Messages. For now we only show a notice.
-    setShowMessagingNotice(true);
+    setIsOpening(true);
+    setInquireError("");
+    setShowMessagingNotice(false);
+
+    try {
+      // BACKEND PLACEHOLDER (Phase 5): startConversation (services/mockApi.js)
+      // should open or create a conversation with this Keeper. After it
+      // works, go to /messages instead of showing the notice below.
+      await startConversation({
+        listingId: listing.id,
+        otherUserId: keeper.id,
+      });
+      setShowMessagingNotice(true);
+    } catch {
+      setInquireError("We couldn't open the chat. Please try again.");
+    } finally {
+      setIsOpening(false);
+    }
   }
 
   return (
@@ -90,10 +110,33 @@ export default function KeeperActionCard({ listing }) {
           </HiveButton>
         ) : can(user, "message") ? (
           <>
-            <HiveButton type="button" onClick={handleInquire} marginTop={false}>
-              <MessageCircle size={18} aria-hidden="true" />
-              Inquire / Message Keeper
+            <HiveButton
+              type="button"
+              onClick={handleInquire}
+              marginTop={false}
+              disabled={isOpening}
+            >
+              {isOpening ? (
+                <>
+                  <ButtonSpinner />
+                  Opening chat...
+                </>
+              ) : (
+                <>
+                  <MessageCircle size={18} aria-hidden="true" />
+                  Inquire / Message Keeper
+                </>
+              )}
             </HiveButton>
+
+            {inquireError && (
+              <p
+                role="alert"
+                className="mt-3 font-manrope text-xs text-red-600"
+              >
+                {inquireError}
+              </p>
+            )}
 
             {showMessagingNotice && (
               <p
