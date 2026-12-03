@@ -1,6 +1,6 @@
 import bee from "../assets/bee.svg";
 import beehive from "../assets/beehive.svg";
-import hiveLogo from "../assets/hive-logo.png";
+import hiveLogo from "../assets/hive-logo.PNG";
 import honeyDrips from "../assets/honeydrip.svg";
 import honeycombBg from "../assets/honeycomb-bg.jpg";
 import buildings from "../assets/buildings.svg";

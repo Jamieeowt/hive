@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import { LogOut, Menu, X, Lock, TriangleAlert, BadgeCheck } from "lucide-react";
-import hiveLogo from "../assets/hive-logo.png";
+import hiveLogo from "../assets/hive-logo.PNG";
 import { useSession } from "../context/session";
 import { getNavItemsForUser, isItemLocked } from "../config/navItems";
 import { getUnverifiedLabel } from "../utils/permissions";

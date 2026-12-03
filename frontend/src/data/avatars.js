@@ -1,8 +1,8 @@
-import honeyBee from "../assets/avatars/honey-bee.png";
-import pupIskolar from "../assets/avatars/pup-iskolar.png";
-import nightOwl from "../assets/avatars/night-owl.png";
-import earlyBird from "../assets/avatars/early-bird.png";
-import coffeeFueled from "../assets/avatars/coffee-fueled.png";
+import honeyBee from "../assets/avatars/honey-bee.PNG";
+import pupIskolar from "../assets/avatars/pup-iskolar.PNG";
+import nightOwl from "../assets/avatars/night-owl.PNG";
+import earlyBird from "../assets/avatars/early-bird.PNG";
+import coffeeFueled from "../assets/avatars/coffee-fueled.PNG";
 
 // To add an avatar later: import the picture above, then add one line here.
 export const AVATARS = [

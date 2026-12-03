@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Send, Trash2, X } from "lucide-react";
-import hiveLogo from "../assets/hive-logo.png";
+import hiveLogo from "../assets/hive-logo.PNG";
 import { clearBuzzBotChat, sendBuzzBotMessage } from "../services/mockApi";
 import { playButtonSound } from "../utils/buttonSound";
 
