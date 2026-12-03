@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
-const SITE_KEY = "0x4AAAAAAGQeLqyvhnUTCHYl";
+const SITE_KEY =
+  import.meta.env.VITE_TURNSTILE_SITE_KEY || "0x4AAAAAAGexE2adDHwBBf8H";
 const SCRIPT_ID = "cloudflare-turnstile-script";
 
 export default function TurnstileWidget({ onTokenChange, onError }) {
@@ -9,7 +10,9 @@ export default function TurnstileWidget({ onTokenChange, onError }) {
 
   // Keep the latest callbacks without re-rendering the widget.
   const callbacksRef = useRef({ onTokenChange, onError });
-  callbacksRef.current = { onTokenChange, onError };
+  useEffect(() => {
+    callbacksRef.current = { onTokenChange, onError };
+  }, [onTokenChange, onError]);
 
   useEffect(() => {
     let cancelled = false;
