@@ -77,3 +77,11 @@ export const MOCK_USERS = {
 };
 
 export const DEFAULT_MOCK_USER_KEY = "seeker";
+
+// Labels shown in the temporary dev role switcher.
+export const MOCK_USER_OPTIONS = [
+  { key: "seeker", label: "Seeker" },
+  { key: "seekerUnverified", label: "Seeker (not verified yet)" },
+  { key: "keeperLessor", label: "Keeper (Lessor only)" },
+  { key: "keeperSharer", label: "Keeper (has Sharer listing)" },
+];

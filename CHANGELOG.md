@@ -23,7 +23,7 @@ All notable features, fixes, and architectural updates for **Hive** are document
 - **Cloudflare Turnstile & Vercel Production Build (`TurnstileWidget.jsx`, `turnstile_verify.php`, `env_config.php`, `.env.example`, `Navbar.jsx`, `vercel.json`):** Updated `TurnstileWidget.jsx` to resolve `import.meta.env.VITE_TURNSTILE_SITE_KEY` (with production sitekey fallback) and aligned server-side Turnstile verification/environment handling (`turnstile_verify.php`, `env_config.php`, `.env.example`) alongside `vercel.json` routing. Fixed the case-sensitive `../assets/hive-logo.PNG` import in `Navbar.jsx` for Linux/Vercel Vite builds.
 
 ### Removed
-- **Temporary Dev Role & Unverified Keeper Switcher (`DevRoleSwitcher.jsx`, `AppLayout.jsx`, `SessionProvider.jsx`, `mockUsers.js`):** Deleted `DevRoleSwitcher.jsx` (`"Temporary dev tool: test as"`, including the `"Keeper (Lessor, unverified)"` test switcher option) from `AppLayout.jsx` and removed unused `mockUserKey`, `setMockUserKey`, and `MOCK_USER_OPTIONS` switcher state while preserving real Keeper verification checks and status badges.
+- **Unverified Keeper Dev Switcher Option (`mockUsers.js`, `SessionProvider.jsx`, `DevRoleSwitcher.jsx`):** Removed the `"Keeper (Lessor, unverified)"` test preset from `MOCK_USER_OPTIONS` inside the temporary `DevRoleSwitcher` toolbar while keeping the rest of the role switcher and all real Keeper verification checks and status badges intact.
 
 ---
 

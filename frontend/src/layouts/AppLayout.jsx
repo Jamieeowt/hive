@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import BuzzBotWidget from "../components/BuzzBotWidget";
+import DevRoleSwitcher from "../components/DevRoleSwitcher";
 import PageLoader from "../components/PageLoader";
 import RouteErrorBoundary from "../components/RouteErrorBoundary";
 import honeycombBg from "../assets/honeycomb-bg.jpg";
@@ -79,6 +80,9 @@ export default function AppLayout() {
         {/* Single unified page-fit BuzzBot drawer across all authenticated pages */}
         <BuzzBotWidget />
       </div>
+
+      {/* TEMPORARY dev tool – delete this line when real login exists */}
+      <DevRoleSwitcher />
     </div>
   );
 }
