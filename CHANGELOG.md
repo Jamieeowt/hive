@@ -5,7 +5,25 @@ All notable features, fixes, and architectural updates for **Hive** are document
 ## [Unreleased]
 * 3D Map for Building/Location filter.
 * Number of current occupants in listing (as bee icons/characters).
-* Settings for inputting number of occupants in Keeper's side. 
+* Settings for inputting number of occupants in Keeper's side.
+
+---
+
+## [5.2.0] - 2026-12-04
+
+### Added
+- **Real-Time Unread Message Indicators (`MessagesProvider.jsx`, `messages.js`, `Navbar.jsx`, `ConversationList.jsx`, `Messages.jsx`, `conversationHelpers.js`, `mockApi.js`, `main.jsx`):** Added a shared `MessagesProvider` context tracking `hasUnreadMessages` and `unreadCount` across the app, refreshing on route changes, window `focus`, and `storage` events with `sessionStorage` read-state persistence and `markConversationRead` hooks. Rendered a pulsing red notification dot (`bg-red-500 ring-2 ring-white`) on the **Messages** button in both desktop and mobile navigation menus and on individual unread conversation avatars, clearing automatically once unread threads are opened or viewed.
+
+### Changed
+- **Page Header & Typography Standardization (`PageHeader.jsx`, `FindABeestie.jsx`, `PostRoom.jsx`, `MyListings.jsx`, `HivesHub.jsx`, `EditListing.jsx`, `RoomDetails.jsx`, `BeeCursor.jsx`):** Standardized top header banners across **Find a Beestie!**, **Post a Room**, and **My Property Listings** (plus companion hub headers) onto the shared `.hive-hex-header-band` hexagonal lattice background with unified `Barlow` heading scale, `Manrope` subtitle styling, consistent horizontal spacing, and clean `BeeCursor` alignment without edge clipping.
+- **Beestie Finder Sidebar Navigation (`ConversationList.jsx`, `ChatPanel.jsx`, `Messages.jsx`):** Moved the **← Beestie Finder** link out of the right-hand chat thread header into the top of the left `Conversations` sidebar panel above `Conversations (...)`, styled with a left-pointing arrow (`ArrowLeft`) and the same flat matte amber fill (`bg-[#E59312]`, `rounded-xl`, `hover:bg-[#F4B315]`) used by the chat **Send** button.
+- **Avatar Picker Section Header & Alignment (`AvatarPicker.jsx`, `BeestieProfileForm.jsx`):** Increased the **"Choose Your Beestie Avatar \*"** heading (`text-2xl sm:text-3xl font-bold`) and helper subtitle (`text-base text-stone-600`) inside `AvatarPicker.jsx`, and changed the left-column avatar panel from `justify-center` to `justify-start` in `BeestieProfileForm.jsx` to remove excess top whitespace.
+
+### Fixed
+- **Cloudflare Turnstile & Vercel Production Build (`TurnstileWidget.jsx`, `turnstile_verify.php`, `env_config.php`, `.env.example`, `Navbar.jsx`, `vercel.json`):** Updated `TurnstileWidget.jsx` to resolve `import.meta.env.VITE_TURNSTILE_SITE_KEY` (with production sitekey fallback) and aligned server-side Turnstile verification/environment handling (`turnstile_verify.php`, `env_config.php`, `.env.example`) alongside `vercel.json` routing. Fixed the case-sensitive `../assets/hive-logo.PNG` import in `Navbar.jsx` for Linux/Vercel Vite builds.
+
+### Removed
+- **Temporary Dev Role & Unverified Keeper Switcher (`DevRoleSwitcher.jsx`, `AppLayout.jsx`, `SessionProvider.jsx`, `mockUsers.js`):** Deleted `DevRoleSwitcher.jsx` (`"Temporary dev tool: test as"`, including the `"Keeper (Lessor, unverified)"` test switcher option) from `AppLayout.jsx` and removed unused `mockUserKey`, `setMockUserKey`, and `MOCK_USER_OPTIONS` switcher state while preserving real Keeper verification checks and status badges.
 
 ---
 

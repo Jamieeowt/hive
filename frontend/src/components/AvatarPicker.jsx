@@ -4,14 +4,14 @@ import { AVATARS } from "../data/avatars";
 export default function AvatarPicker({ value, onChange, error = "" }) {
   return (
     <fieldset className="flex min-w-0 flex-col">
-      <legend className="font-manrope text-sm font-semibold text-[#423738]">
+      <legend className="font-barlow text-2xl font-bold leading-tight tracking-tight text-stone-900 sm:text-3xl">
         Choose Your Beestie Avatar <span aria-hidden="true">*</span>
       </legend>
-      <p className="mt-0.5 mb-3 font-manrope text-xs text-[#5A5248]">
+      <p className="mt-1.5 mb-4 font-manrope text-base leading-snug text-stone-600">
         Pick one of 8 Hive personas to represent your roommate card.
       </p>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         {AVATARS.map((avatar) => {
           const selected = avatar.id === value;
 

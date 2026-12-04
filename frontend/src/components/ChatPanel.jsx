@@ -40,13 +40,11 @@ function MessageBubble({ message, isMine }) {
 //   thread     - the open conversation
 //   viewer     - the logged-in user
 //   canMessage - false when the account is not verified yet
-//   canOpenBeestieFinder - show the "Beestie Finder" button
 //   headerRef  - lets the page move keyboard focus here
 export default function ChatPanel({
   thread,
   viewer,
   canMessage,
-  canOpenBeestieFinder,
   onSend,
   onBack,
   headerRef,
@@ -127,17 +125,8 @@ export default function ChatPanel({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end">
-          {beestie && canOpenBeestieFinder && (
-            <Link
-              to="/beesties"
-              onClick={playButtonSound}
-              className={headerActionClass}
-            >
-              Beestie Finder →
-            </Link>
-          )}
-          {!beestie && listing && (
+        {!beestie && listing && (
+          <div className="flex shrink-0 items-center justify-end">
             <Link
               to={`/hives/${listing.id}`}
               onClick={playButtonSound}
@@ -145,8 +134,8 @@ export default function ChatPanel({
             >
               View Listing →
             </Link>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Messages */}
