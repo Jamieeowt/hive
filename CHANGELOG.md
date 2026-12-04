@@ -9,6 +9,40 @@ All notable features, fixes, and architectural updates for **Hive** are document
 
 ---
 
+## [5.1.0] - 2026-12-04
+
+### Added
+- **Unified Bottom-Right "Ask BuzzBot" Drawer & Role-Aware Prompts (`BuzzBotWidget.jsx`, `chatbot_widget.php`, `chatbot_api.php`):** Replaced legacy floating circle popups and rotated side tabs with one consistent bottom-right golden-amber `"Ask BuzzBot"` oblong pill trigger (`bottom: 20px; right: 20px`) that expands a full-height (`calc(100vh - navbar)`), page-fit flex-column drawer across every authenticated React route and PHP page. Enhanced `chatbot_api.php` and widget greetings to read active session role (`Seeker`, `Sharer`, `Keeper`, `Admin`, or `Guest`) and verification status cleanly to tailor tips and one-click starter prompt chips while keeping BuzzBot's consistent persona.
+- **White Hexagonal Header Band (`index.css`, `MyListings.jsx`, `my_listings.php`):** Added `.hive-hex-header-band` / `.listings-header-band` (`#FFFFFF` background with subtle golden hexagonal lattice SVG pattern and crisp bottom divider) framing `"My Property Listings"`, its subtitle, and the right-aligned `"+ Post a New Room"` oblong pill button.
+- **Login Card Visual Accents & Helper Dialog (`login.php`, `AuthLayout.jsx`):** Added a seamless 3-row golden-amber 3D honeycomb hexagon top banner paired with a hanging left beehive illustration, a glossy `honeydrip.svg` top drip accent across the `"Log in to Hive"` card, password visibility eye toggles, and a `"Forgot password?"` help modal in `login.php`.
+
+### Changed
+- **Login / Authentication Redesign (`login.php`, `AuthLayout.jsx`, `Login.jsx`, `AuthInput.jsx`):** Converted the Login page onto a clean `#FFFFFF` canvas locked to a single non-scrollable desktop viewport (`height: 100vh; overflow: hidden`), centered a `1.1fr 0.9fr` split layout featuring the left hero showcase (`"BEE-Long."` tagline, `HIVE` wordmark + mascot, PUP dormitory skyline, and two-row 5-badge trust bar) alongside the honey-drip `"Log in to Hive"` card with `#FFFDF7` inputs and oblong pill `"Log in →"` button above the centered site footer.
+- **Post a Room 3-Column Non-Scrolling Layout (`PostRoom.jsx`, `ListingForm.jsx`, `PhotoUploader.jsx`, `post_listing.php`):** Refactored the form into a full-width 3-column desktop grid (`1fr 1.25fr 1fr`) beneath a flush-left `"Post a Room"` `#FFF0CF` header strip. Split Column 1 into two separate `#FFFDF7` card containers (**1. Property Location** above **2. Additional Inclusions & House Rules**), renumbered the center column to **3. Listing Details & Pricing**, stretched **4. Room Photos** (`fillHeight` dropzone + scrollable previews) on the right, and padded bottom-right `"Publish Listing"` clearance away from the `"Ask BuzzBot"` pill.
+- **My Property Listings Cards & Full-Bleed Shell (`MyListings.jsx`, `MyListingCard.jsx`, `MyListingCardSkeleton.jsx`, `my_listings.php`, `Navbar.jsx`, `AppLayout.jsx`):** Aligned top navbar branding flush left (`lg:px-6`), mounted full-bleed scrollable listing layout on `#FFF6DE`, and updated horizontal listing cards (`#FFFDF7`, `1px solid rgba(58, 37, 16, 0.14)`) with full-height left thumbnails (and centered `#FCEEC7` building placeholders), vertically centered listing metadata, and far-right oblong-pill management controls.
+- **Account Settings Wide Two-Column Card (`Settings.jsx`, `SettingsSkeleton.jsx`, `settings.php`, `AppLayout.jsx`):** Converted Settings from a tall vertical stack into a centered, non-scrollable desktop horizontal card (`max-width: 1060px; grid-template-columns: 0.9fr 1.2fr`) separating identity/role/verification/read-only fields (left) from editable personal details and side-by-side `"Save Changes"` + `"Log Out"` oblong pill buttons (right), with responsive single-column collapse below `1024px`.
+- **Non-Scrollable Messages Shell (`Messages.jsx`, `chat.php`, `AppLayout.jsx`):** Locked `/messages` and `chat.php` to viewport height (`overflow: hidden`) with bottom clearance so only the conversation sidebar and active message feed scroll internally.
+- **Standardized BuzzBot Inclusion Across All PHP Pages (`post_listing.php`, `settings.php`, `chat.php`, `my_listings.php`):** Wrapped page workspaces in full-height flex rows and embedded `chatbot_widget.php` uniformly across all authenticated PHP screens alongside `hives_hub.php`, `beestie.php`, and `room_details.php`, while centralizing React BuzzBot rendering inside `AppLayout.jsx`.
+
+### Fixed
+- **Initial Bee Cursor Position (`index.css`):** Anchored `.bee-custom-cursor` default coordinates offscreen (`left: -9999px; top: -9999px;`) until pointer movement so the custom bee icon never clips at the top-left corner on page load.
+
+## [5.0.0] - 2026-12-03
+
+### Added
+- **Unified Top Navigation Bar (`navbar.php`, `Navbar.jsx`):** Built a shared dark `#2A1A0E` top bar across PHP and React views featuring left-aligned HIVE mascot branding, centered `#FFF6DE` oblong pill navigation track, verification status seal icons, profile username/avatar pill, and circular golden Settings button.
+- **Action Confirmation Dialogs (`ConfirmDialog.jsx`, `room_details.php`, `beestie.php`):** Implemented native `<dialog>` confirmation modals for **Confirm Inquiry**, **Confirm Review Submission**, **Confirm Listing Report**, and **Confirm Your Beestie Profile**.
+- **Loading Skeletons, Error Boundaries & Empty States (`*Skeleton.jsx`, `PageLoader.jsx`, `RouteErrorBoundary.jsx`, `ErrorState.jsx`, `NotFound.jsx`, `LogoutConfirmModal.jsx`):** Added custom animated mascot loader, skeleton placeholders (`HiveCardSkeleton`, `RoomDetailsSkeleton`, `BeestiePageSkeleton`, `MyListingCardSkeleton`, `SettingsSkeleton`), custom animated bee cursor (`BeeCursor.jsx`), and route error recovery.
+- **Find a Beestie! Chamfered Hex Nameplate & Avatar Artwork (`MyBeestieCard.jsx`, `AvatarPicker.jsx`, `beestie.php`):** Added custom Beestie preset PNG avatars, a golden-bordered chamfered hex profile plate (`hive-hex-card-frame` / `hive-hex-card-inner`) centered inside a full-width `#FFF0CF` header strip with right-aligned `"Edit My Beestie Profile"` pill and `"You"` badge.
+
+### Changed
+- **Hives Hub Full-Bleed Docked Workspace (`HivesHub.jsx`, `HiveFilters.jsx`, `HiveCard.jsx`, `hives_hub.php`):** Converted Hives Hub into an edge-to-edge desktop workspace (`calc(100vh - navbar)`) with a flush left-docked filter sidebar (`#382314` dark sticky header + `#FFF3D0` `"Filter Hives"` sub-bar + independently scrollable inputs + pinned `Apply`/`Reset` actions) and a warm honeycomb-backed scrollable grid of bordered listing cards.
+- **Active Beesties Hub Docked Layout & Setup Card (`FindABeestie.jsx`, `BeestieProfileForm.jsx`, `BeestieFilters.jsx`, `BeestieCard.jsx`, `beestie.php`):** Redesigned the Beestie onboarding/edit form into a non-scrolling 2-column horizontal setup card, docked the `"Find a Beestie!"` / `"Filter Beesties"` left sidebar flush against the viewport edges with sticky bottom controls clear of the dev switcher, and scaled roommate card tiles cleanly beneath `"Showing N active roommates"`.
+- **Room Details 3-Column Non-Scrolling Hub (`RoomDetails.jsx`, `KeeperActionCard.jsx`, `ListingDetailsCard.jsx`, `ReviewsSection.jsx`, `room_details.php`):** Added a pinned `"Dorm Details"` sub-header with `"← Back to Hives Hub"` pill and split the workspace into a sticky compact left gallery card, independently scrolling center details/reviews feed, and sticky right pricing/inquiry/report panel.
+- **Database & Local Environment Parity (`db_connect.php`):** Configured local port fallback support (`3307` / `3306`) and asset path alignment across PHP and Vite views.
+
+---
+
 ## [4.1.0] - 2026-11-30
 
 ### Added

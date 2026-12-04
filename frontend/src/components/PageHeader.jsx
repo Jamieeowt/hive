@@ -1,7 +1,9 @@
 // Reusable page title block used at the top of every app page.
-export default function PageHeader({ title, subtitle, actions }) {
+export default function PageHeader({ title, subtitle, actions, className = "" }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div
+      className={`mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between ${className}`}
+    >
       <div className="min-w-0">
         <h1 className="font-barlow text-2xl font-extrabold text-[#1A141A] sm:text-3xl">
           {title}

@@ -36,7 +36,7 @@ export default function AuthInput({
           aria-describedby={error ? `${name}-error` : undefined}
           value={value}
           onChange={onChange}
-          className={`font-manrope h-11 w-full rounded-xl border bg-[#FFFCF5] px-3.5 text-sm text-[#1A141A] caret-[#F4B315] outline-none transition-all duration-200 placeholder:text-[#B5A69A] ${
+          className={`font-manrope h-11 w-full rounded-xl border bg-[#FFFDF7] px-3.5 text-sm text-[#1A141A] caret-[#F4B315] outline-none transition-all duration-200 placeholder:text-[#B5A69A] ${
             error
               ? "border-red-500 ring-2 ring-red-500/20 ring-offset-1"
               : "border-[#D3AF85]/50 focus:border-[#F4B315]"
