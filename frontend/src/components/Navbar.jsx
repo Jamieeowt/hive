@@ -13,6 +13,7 @@ import hiveLogoName from "../assets/hive-logo-name.png";
 import PersonAvatar from "./PersonAvatar";
 import { useSession } from "../context/session";
 import { useBeestieProfile } from "../context/beestieProfile";
+import { useMessages } from "../context/messages";
 import { getNavItemsForUser, isItemLocked } from "../config/navItems";
 import { getUnverifiedLabel } from "../utils/permissions";
 
@@ -53,10 +54,10 @@ const settingsLinkClass = ({ isActive }) =>
       : ""
   }`;
 
-// Menu text, plus a padlock when the item is locked.
-function NavItemLabel({ item, locked }) {
+// Menu text, plus a padlock when locked and a live red dot for unread messages.
+function NavItemLabel({ item, locked, showUnreadDot = false }) {
   return (
-    <>
+    <span className="relative inline-flex items-center">
       {item.label}
       {locked && (
         <>
@@ -71,7 +72,16 @@ function NavItemLabel({ item, locked }) {
           </span>
         </>
       )}
-    </>
+      {showUnreadDot && (
+        <>
+          <span
+            aria-hidden="true"
+            className="absolute -right-2.5 -top-1 h-2.5 w-2.5 animate-pulse rounded-full bg-red-500 ring-2 ring-white"
+          />
+          <span className="sr-only"> (unread messages)</span>
+        </>
+      )}
+    </span>
   );
 }
 
@@ -107,6 +117,7 @@ function VerifiedStatusIcon({ user }) {
 export default function Navbar() {
   const { user } = useSession();
   const { profile } = useBeestieProfile();
+  const { hasUnreadMessages } = useMessages();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const isFullBleedHub =
@@ -167,13 +178,19 @@ export default function Navbar() {
         >
           {items.map((item) => {
             const locked = isItemLocked(user, item);
+            const showUnreadDot =
+              item.key === "messages" && !locked && hasUnreadMessages;
             return (
               <NavLink
                 key={item.key}
                 to={item.to}
                 className={desktopLinkClass(locked)}
               >
-                <NavItemLabel item={item} locked={locked} />
+                <NavItemLabel
+                  item={item}
+                  locked={locked}
+                  showUnreadDot={showUnreadDot}
+                />
               </NavLink>
             );
           })}
@@ -237,6 +254,8 @@ export default function Navbar() {
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {items.map((item) => {
               const locked = isItemLocked(user, item);
+              const showUnreadDot =
+                item.key === "messages" && !locked && hasUnreadMessages;
               return (
                 <NavLink
                   key={item.key}
@@ -244,7 +263,11 @@ export default function Navbar() {
                   className={mobileLinkClass(locked)}
                   onClick={() => setMenuOpen(false)}
                 >
-                  <NavItemLabel item={item} locked={locked} />
+                  <NavItemLabel
+                    item={item}
+                    locked={locked}
+                    showUnreadDot={showUnreadDot}
+                  />
                 </NavLink>
               );
             })}

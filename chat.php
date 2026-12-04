@@ -438,8 +438,23 @@ if ($active_thread_id > 0) {
         .chat-partner img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: #e5e7eb; }
         .chat-partner .beestie-header-avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 21px; flex-shrink: 0; }
         .badge-verified { background: #d1fae5; color: #065f46; font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: bold; margin-left: 6px; }
-        .btn-listing-link { padding: 7px 12px; background: #f3f4f6; color: #1f2937; text-decoration: none; border-radius: 6px; font-size: 12.5px; font-weight: bold; white-space: nowrap; border: 1px solid #d1d5db; }
-        .btn-listing-link:hover { background: #e5e7eb; }
+        .btn-listing-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 24px;
+            background: linear-gradient(to bottom, #FFF0A6, #F4B315, #E59312);
+            color: #1C1917;
+            text-decoration: none;
+            border-radius: 9999px;
+            font-size: 13.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            border: 1px solid #B8750D;
+            box-shadow: 0 2px 10px rgba(229, 147, 18, 0.28);
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+        .btn-listing-link:hover { filter: brightness(1.05); transform: translateY(-1px); }
 
         .messages-feed { flex: 1; overflow-y: auto; padding: 18px; background: #f9fafb; display: flex; flex-direction: column; gap: 10px; }
 

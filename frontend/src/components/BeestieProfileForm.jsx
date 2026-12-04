@@ -179,7 +179,7 @@ export default function BeestieProfileForm({
         className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.1fr] lg:items-stretch lg:gap-7"
       >
         {/* Left Column: Choose Your Beestie Avatar (4x2 Grid) */}
-        <div className="flex flex-col justify-center rounded-xl border border-[#D3AF85]/35 bg-[#FFF9E8]/55 p-3.5 sm:p-4">
+        <div className="flex flex-col justify-start rounded-xl border border-[#D3AF85]/35 bg-[#FFF9E8]/55 p-3.5 sm:p-4">
           <AvatarPicker
             value={avatarId}
             onChange={(id) => {

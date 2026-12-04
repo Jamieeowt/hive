@@ -63,12 +63,13 @@ function BeestieHub({ beesties, profile, notice, onEdit }) {
   }
 
   return (
-    <div className="flex flex-col px-4 py-5 sm:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:flex-row lg:overflow-hidden lg:p-0">
+    <div className="flex flex-col lg:h-full lg:min-h-0 lg:flex-1 lg:flex-row lg:overflow-hidden">
       {/* Mobile / tablet header & filter toggle */}
       <div className="shrink-0 lg:hidden">
         <PageHeader
+          variant="band"
           title="Find a Beestie!"
-          subtitle="Active Roommate Hub: discover roommates who match your preferences."
+          subtitle="Discover roommates who match your preferences."
           actions={
             <button
               type="button"
@@ -76,50 +77,52 @@ function BeestieHub({ beesties, profile, notice, onEdit }) {
                 playButtonSound();
                 onEdit();
               }}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#D3AF85]/60 bg-[#FFFCF5] px-4 py-2.5 font-manrope text-sm font-bold text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915]"
+              className="inline-flex items-center gap-2 rounded-full border border-[#D3AF85]/85 bg-[#FFFCF5] px-5 py-2.5 font-manrope text-sm font-bold text-[#423738] shadow-xs transition-colors hover:border-[#E59312] hover:bg-[#FFF3D0] hover:text-[#8E5915]"
             >
-              <Pencil size={16} aria-hidden="true" />
+              <Pencil size={15} aria-hidden="true" />
               Edit My Beestie Profile
             </button>
           }
         />
 
-        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((open) => !open)}
-            aria-expanded={filtersOpen}
-            aria-controls="beestie-filters-mobile"
-            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 font-manrope text-sm font-bold transition-colors hover:bg-[#FFF3D0] ${
-              filtersOpen
-                ? "border-[#E59312] bg-[#FFF3D0] text-[#8E5915]"
-                : "border-[#D3AF85]/60 bg-[#FFFCF5] text-[#423738]"
-            }`}
-          >
-            <SlidersHorizontal size={18} aria-hidden="true" />
-            Filters{activeCount > 0 ? ` (${activeCount})` : ""}
-          </button>
+        <div className="px-4 pt-4 sm:px-6">
+          <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              aria-controls="beestie-filters-mobile"
+              className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 font-manrope text-sm font-bold transition-colors hover:bg-[#FFF3D0] ${
+                filtersOpen
+                  ? "border-[#E59312] bg-[#FFF3D0] text-[#8E5915]"
+                  : "border-[#D3AF85]/60 bg-[#FFFCF5] text-[#423738]"
+              }`}
+            >
+              <SlidersHorizontal size={18} aria-hidden="true" />
+              Filters{activeCount > 0 ? ` (${activeCount})` : ""}
+            </button>
 
-          <p
-            role="status"
-            className="font-manrope text-sm font-semibold text-[#423738]"
-          >
-            Showing {results.length} active{" "}
-            {results.length === 1 ? "roommate" : "roommates"}
-          </p>
-        </div>
-
-        {filtersOpen && (
-          <div id="beestie-filters-mobile" className="mb-5">
-            <BeestieFilters
-              values={draft}
-              onChange={updateDraft}
-              onApply={handleApply}
-              onReset={handleReset}
-              error={filterError}
-            />
+            <p
+              role="status"
+              className="font-manrope text-sm font-semibold text-[#423738]"
+            >
+              Showing {results.length} active{" "}
+              {results.length === 1 ? "roommate" : "roommates"}
+            </p>
           </div>
-        )}
+
+          {filtersOpen && (
+            <div id="beestie-filters-mobile" className="mb-5">
+              <BeestieFilters
+                values={draft}
+                onChange={updateDraft}
+                onApply={handleApply}
+                onReset={handleReset}
+                error={filterError}
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Section 1 — Left Docked Filter Sidebar (Desktop, flush edge-to-edge matching Hives Hub) */}
@@ -168,7 +171,7 @@ function BeestieHub({ beesties, profile, notice, onEdit }) {
         className="flex min-w-0 flex-1 flex-col lg:h-full lg:min-h-0 lg:overflow-hidden"
       >
         {/* Pinned Full-Width #FFF0CF Header Band with Centered Hex Profile Plate */}
-        <div className="shrink-0">
+        <div className="shrink-0 px-4 pt-3 sm:px-6 lg:px-0 lg:pt-0">
           <div className="mb-3 rounded-2xl border border-[#3A2510]/12 bg-[#FFF0CF] px-4 py-3.5 lg:mb-0 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:border-b lg:px-7 lg:py-4 lg:pr-10">
             <div className="flex flex-col items-start gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-4">
               <div aria-hidden="true" className="hidden lg:block" />
@@ -223,7 +226,7 @@ function BeestieHub({ beesties, profile, notice, onEdit }) {
         </div>
 
         {/* Independently Scrollable Roommate Cards Grid */}
-        <div className="min-h-0 flex-1 pb-20 lg:overflow-y-auto lg:overscroll-contain lg:px-6 lg:pt-3.5 lg:pr-10 lg:pb-20 [scrollbar-gutter:stable]">
+        <div className="min-h-0 flex-1 px-4 pt-3 pb-20 sm:px-6 lg:overflow-y-auto lg:overscroll-contain lg:px-6 lg:pt-3.5 lg:pr-10 lg:pb-20 [scrollbar-gutter:stable]">
           {results.length > 0 ? (
             <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {results.map((beestie) => (
@@ -300,28 +303,31 @@ export default function FindABeestie() {
   } else if (error) {
     // 2. The request failed (slow or no internet, server error)
     content = (
-      <div className="px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+      <>
         <PageHeader
+          variant="band"
           title="Find a Beestie!"
           subtitle="Discover roommates who match your preferences."
         />
-        <ErrorState
-          title="We couldn't load the Beesties Finder"
-          message="Please check your internet connection and try again."
-          onRetry={retry}
-        />
-      </div>
+        <div className="px-4 py-5 sm:px-6">
+          <ErrorState
+            title="We couldn't load the Beesties Finder"
+            message="Please check your internet connection and try again."
+            onRetry={retry}
+          />
+        </div>
+      </>
     );
   } else if (isSetupView) {
     // 3. No profile yet (or editing): show the wide no-scroll 2-column setup form.
     content = (
       <>
         <PageHeader
+          variant="band"
           title="Find a Beestie!"
           subtitle="Discover roommates who match your preferences."
-          className="mb-3! shrink-0"
         />
-        <div className="flex min-h-0 flex-1 items-start lg:items-center">
+        <div className="flex min-h-0 flex-1 items-start px-4 py-4 pb-20 sm:px-6 lg:items-center lg:py-5">
           <BeestieProfileForm
             key={`${user.id}-${editing ? "edit" : "new"}`}
             initialProfile={profile}
@@ -350,7 +356,7 @@ export default function FindABeestie() {
     <div
       className={
         isSetupView
-          ? "flex min-w-0 flex-1 flex-col px-4 py-4 pb-20 sm:px-6 lg:h-full lg:min-h-0 lg:overflow-hidden lg:px-8 lg:py-4"
+          ? "flex min-w-0 flex-1 flex-col lg:h-full lg:min-h-0 lg:overflow-hidden"
           : isHubView
             ? "flex min-w-0 flex-1 flex-col lg:h-full lg:min-h-0 lg:overflow-hidden"
             : "min-w-0 flex-1 lg:h-full lg:min-h-0 lg:overflow-y-auto"

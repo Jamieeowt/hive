@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
 import HiveButton from "../../components/HiveButton";
 import ListingForm from "../../components/ListingForm";
+import PageHeader from "../../components/PageHeader";
 import { submitListing } from "../../services/mockApi";
 import { formatPesoWhole } from "../../utils/formatters";
 import { playButtonSound } from "../../utils/buttonSound";
@@ -37,19 +38,12 @@ export default function PostRoom() {
 
   return (
     <div className="flex w-full flex-col lg:h-full lg:min-h-0 lg:overflow-hidden">
-      {/* Full-width flush-left "Post a Room" header strip */}
-      <div className="w-full shrink-0 border-b border-[#3A2510]/12 bg-[#FFF0CF] px-5 py-2.5 sm:px-7">
-        <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-barlow text-xl font-extrabold leading-tight text-[#1A141A] sm:text-2xl">
-              Post a Room
-            </h1>
-            <p className="font-manrope text-xs text-[#5A5248] sm:text-sm">
-              Publish a room or bedspace listing.
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* Full-width hexagonal "Post a Room" header band */}
+      <PageHeader
+        variant="band"
+        title="Post a Room"
+        subtitle="Publish a room or bedspace listing."
+      />
 
       {posted ? (
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-5 py-6 sm:px-7">
@@ -111,7 +105,7 @@ export default function PostRoom() {
           </section>
         </div>
       ) : (
-        <div className="min-h-0 w-full flex-1 px-5 py-3.5 pb-20 sm:px-7 lg:overflow-hidden lg:pb-3.5">
+        <div className="min-h-0 w-full flex-1 px-4 py-4 pb-20 sm:px-6 lg:overflow-hidden lg:py-4 lg:pb-4">
           <ListingForm
             key={formKey}
             onSubmit={handleSubmit}

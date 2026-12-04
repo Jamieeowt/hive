@@ -6,9 +6,18 @@ function verify_turnstile(string $token): bool {
         return false;
     }
 
+    $secret = (string) hive_config(
+        'TURNSTILE_SECRET_KEY',
+        hive_config('CF_TURNSTILE_SECRET_KEY', '')
+    );
+    if ($secret === '') {
+        error_log('HIVE Turnstile Error: TURNSTILE_SECRET_KEY is not configured.');
+        return false;
+    }
+
     $url = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
     $data = [
-        'secret'   => CF_TURNSTILE_SECRET_KEY,
+        'secret'   => $secret,
         'response' => $token,
         'remoteip' => $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? ''
     ];
