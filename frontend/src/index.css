@@ -204,6 +204,14 @@ body.bee-cursor-enabled [contenteditable="true"] {
   background-size: 56px 97px;
 }
 
+/* Warm cream page surface with subtle seamless golden-amber hexagonal lattice */
+.bg-honeycomb {
+  background-color: #fff6de;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath fill='none' stroke='%23E5A93C' stroke-opacity='0.22' stroke-width='1.2' d='M28 0 L56 16.17 L56 48.5 L28 64.67 L0 48.5 L0 16.17 Z M28 64.67 L28 97'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 56px 97px;
+}
+
 /* Hex-chamfered auth container frame matching the honeycomb header border */
 .hive-hex-card-frame {
   --hex-cut: 18px;

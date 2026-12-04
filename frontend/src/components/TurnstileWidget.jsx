@@ -4,7 +4,11 @@ const SITE_KEY =
   import.meta.env.VITE_TURNSTILE_SITE_KEY || "0x4AAAAAAGexE2adDHwBBf8H";
 const SCRIPT_ID = "cloudflare-turnstile-script";
 
-export default function TurnstileWidget({ onTokenChange, onError }) {
+export default function TurnstileWidget({
+  onTokenChange,
+  onError,
+  size = "flexible",
+}) {
   const containerRef = useRef(null);
   const widgetIdRef = useRef(null);
 
@@ -30,7 +34,7 @@ export default function TurnstileWidget({ onTokenChange, onError }) {
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: SITE_KEY,
         theme: "light",
-        size: "flexible",
+        size,
 
         callback: (token) => {
           callbacksRef.current.onTokenChange(token);
@@ -91,11 +95,14 @@ export default function TurnstileWidget({ onTokenChange, onError }) {
         widgetIdRef.current = null;
       }
     };
-  }, []);
+  }, [size]);
 
   return (
-    <div className="w-full">
-      <div ref={containerRef} className="w-full" />
+    <div className={size === "flexible" ? "w-full" : "inline-block max-w-full"}>
+      <div
+        ref={containerRef}
+        className={size === "flexible" ? "w-full" : "inline-block max-w-full"}
+      />
     </div>
   );
 }

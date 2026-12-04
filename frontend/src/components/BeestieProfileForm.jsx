@@ -157,7 +157,7 @@ export default function BeestieProfileForm({
   return (
     <section
       aria-labelledby="beestie-form-title"
-      className="mx-auto w-full max-w-6xl rounded-2xl border border-[#D3AF85]/45 bg-[#FFFCF5] p-4 shadow-[0_8px_24px_rgba(66,55,56,0.08)] sm:p-6"
+      className="mx-auto w-full max-w-6xl rounded-2xl border border-[#E5A93C]/55 bg-[#FFFCF5] p-4 shadow-[0_8px_24px_rgba(66,55,56,0.08)] sm:p-6"
     >
       <div className="border-b border-[#D3AF85]/35 pb-3">
         <h2

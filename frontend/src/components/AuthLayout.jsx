@@ -73,8 +73,10 @@ export default function AuthLayout({
 }) {
   return (
     <div
-      className={`relative flex flex-col overflow-x-hidden bg-white font-manrope text-[#1A141A] ${
-        isLogin ? "min-h-svh lg:h-dvh lg:overflow-hidden" : "min-h-svh"
+      className={`relative flex flex-col overflow-x-hidden font-manrope text-[#1A141A] ${
+        isLogin
+          ? "min-h-svh bg-white lg:h-dvh lg:overflow-hidden"
+          : "bg-honeycomb min-h-svh"
       }`}
     >
       {/* Top 5-row golden honeycomb banner + hanging beehive attached flush to bottom edge (Login only) */}
@@ -101,7 +103,7 @@ export default function AuthLayout({
         className={`relative z-20 mx-auto flex min-h-0 w-full flex-1 px-4 sm:px-6 md:px-10 ${
           isLogin
             ? "max-w-[1120px] grid grid-cols-1 items-center gap-6 py-4 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:py-2"
-            : "max-w-none items-center justify-center pt-12 pb-12 sm:pt-16 sm:pb-16"
+            : "max-w-none items-center justify-center py-2 sm:py-3"
         }`}
       >
         {/* Login Left Column: Hero Branding & Highlights */}
@@ -214,8 +216,8 @@ export default function AuthLayout({
 
         {/* Right Column: Honey-Drip Card (Login) or Hex-Border Card (Signup) */}
         <section
-          className={`relative mx-auto w-full ${
-            isLogin ? "max-w-[400px]" : "max-w-140"
+          className={`relative mx-auto ${
+            isLogin ? "w-full max-w-[400px]" : "w-[95%] max-w-5xl xl:max-w-6xl"
           }`}
         >
           {/* Flying bees around the card */}
@@ -234,12 +236,12 @@ export default function AuthLayout({
                 <img
                   src={bee}
                   alt=""
-                  className="absolute -top-9 left-[12%] h-7 w-7 animate-[beeFlying1_5s_ease-in-out_infinite]"
+                  className="absolute -top-6 left-[12%] h-7 w-7 animate-[beeFlying1_5s_ease-in-out_infinite]"
                 />
                 <img
                   src={bee}
                   alt=""
-                  className="absolute -top-5 right-[15%] h-7 w-7 animate-[beeFlying2_6s_ease-in-out_infinite]"
+                  className="absolute -top-4 right-[15%] h-7 w-7 animate-[beeFlying2_6s_ease-in-out_infinite]"
                 />
                 <img
                   src={bee}
@@ -285,22 +287,22 @@ export default function AuthLayout({
                     src={honeycombBorder}
                     alt=""
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-0 top-0 z-0 block h-auto w-full"
+                    className="pointer-events-none absolute left-0 top-0 z-0 block h-4 w-full object-cover object-top"
                   />
 
-                  <div className="relative z-10 px-5 pb-8 pt-16 sm:px-7 sm:pt-18">
-                    <div className="mb-5 text-center">
-                      <h2 className="font-barlow text-2xl font-extrabold text-[#1A141A] sm:text-3xl">
+                  <div className="relative z-10 px-5 pb-5 pt-7 sm:px-7">
+                    <div className="mb-3 text-center">
+                      <h2 className="font-barlow text-2xl font-bold leading-tight text-[#1A141A] sm:text-3xl">
                         {title}
                       </h2>
-                      <p className="font-manrope mt-1.5 text-xs text-[#8A7C76] sm:text-sm">
+                      <p className="font-manrope mt-1 text-sm text-[#8A7C76] sm:text-base">
                         {subtitle}
                       </p>
                     </div>
 
                     {children}
 
-                    <div className="mt-5 text-center font-manrope text-xs text-[#423738] sm:text-sm">
+                    <div className="mt-3 text-center font-manrope text-sm text-[#423738]">
                       {footer}
                     </div>
                   </div>

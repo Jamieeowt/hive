@@ -327,7 +327,7 @@ export default function FindABeestie() {
           title="Find a Beestie!"
           subtitle="Discover roommates who match your preferences."
         />
-        <div className="flex min-h-0 flex-1 items-start px-4 py-4 pb-20 sm:px-6 lg:items-center lg:py-5">
+        <div className="bg-honeycomb flex min-h-0 flex-1 items-start px-4 py-4 pb-20 sm:px-6 lg:items-center lg:py-5">
           <BeestieProfileForm
             key={`${user.id}-${editing ? "edit" : "new"}`}
             initialProfile={profile}
