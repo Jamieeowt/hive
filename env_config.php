@@ -62,9 +62,26 @@ if (!function_exists('hive_base_url')) {
 }
 
 // Mirror environment values into legacy constants where callers expect defined(...)
+$turnstileSiteKey = hive_config(
+    'CF_TURNSTILE_SITE_KEY',
+    hive_config(
+        'TURNSTILE_SITE_KEY',
+        hive_config('VITE_TURNSTILE_SITE_KEY', '0x4AAAAAAGexE2adDHwBBf8H')
+    )
+);
+$turnstileSecretKey = hive_config(
+    'TURNSTILE_SECRET_KEY',
+    hive_config('CF_TURNSTILE_SECRET_KEY', '')
+);
+
+if (!defined('CF_TURNSTILE_SITE_KEY')) {
+    define('CF_TURNSTILE_SITE_KEY', $turnstileSiteKey);
+}
+if (!defined('CF_TURNSTILE_SECRET_KEY')) {
+    define('CF_TURNSTILE_SECRET_KEY', $turnstileSecretKey);
+}
+
 $hiveDefaults = [
-    'CF_TURNSTILE_SITE_KEY'   => '1x00000000000000000000AA',
-    'CF_TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
     'R2_ACCOUNT_ID'           => '',
     'R2_ACCESS_KEY_ID'        => '',
     'R2_SECRET_ACCESS_KEY'    => '',

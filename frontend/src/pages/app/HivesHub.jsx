@@ -79,54 +79,57 @@ export default function HivesHub() {
   }
 
   return (
-    <div className="flex flex-col px-4 py-5 sm:px-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:overflow-hidden lg:p-0">
+    <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:flex-row lg:overflow-hidden">
       {/* Mobile / tablet header & filter toggle */}
       <div className="shrink-0 lg:hidden">
         <PageHeader
+          variant="band"
           title="Hives Hub"
           subtitle="Find dormitories near PUP Main."
         />
 
-        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((open) => !open)}
-            aria-expanded={filtersOpen}
-            aria-controls="hive-filters-mobile"
-            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 font-manrope text-sm font-bold transition-colors hover:bg-[#FFF3D0] ${
-              filtersOpen
-                ? "border-[#E59312] bg-[#FFF3D0] text-[#8E5915]"
-                : "border-[#D3AF85]/60 bg-[#FFFCF5] text-[#423738]"
-            }`}
-          >
-            <SlidersHorizontal size={18} aria-hidden="true" />
-            Filters{activeCount > 0 ? ` (${activeCount})` : ""}
-          </button>
-
-          <p
-            role="status"
-            className="font-manrope text-sm font-semibold text-[#423738]"
-          >
-            {isLoading && "Loading available listings..."}
-            {hasData &&
-              `Showing ${results.length} available ${
-                results.length === 1 ? "listing" : "listings"
+        <div className="px-4 pt-4 sm:px-6">
+          <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              aria-controls="hive-filters-mobile"
+              className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 font-manrope text-sm font-bold transition-colors hover:bg-[#FFF3D0] ${
+                filtersOpen
+                  ? "border-[#E59312] bg-[#FFF3D0] text-[#8E5915]"
+                  : "border-[#D3AF85]/60 bg-[#FFFCF5] text-[#423738]"
               }`}
-          </p>
-        </div>
+            >
+              <SlidersHorizontal size={18} aria-hidden="true" />
+              Filters{activeCount > 0 ? ` (${activeCount})` : ""}
+            </button>
 
-        {filtersOpen && (
-          <div id="hive-filters-mobile" className="mb-5">
-            <HiveFilters
-              values={draft}
-              onChange={updateDraft}
-              onToggle={toggleDraft}
-              onApply={handleApply}
-              onReset={handleReset}
-              error={filterError}
-            />
+            <p
+              role="status"
+              className="font-manrope text-sm font-semibold text-[#423738]"
+            >
+              {isLoading && "Loading available listings..."}
+              {hasData &&
+                `Showing ${results.length} available ${
+                  results.length === 1 ? "listing" : "listings"
+                }`}
+            </p>
           </div>
-        )}
+
+          {filtersOpen && (
+            <div id="hive-filters-mobile" className="mb-5">
+              <HiveFilters
+                values={draft}
+                onChange={updateDraft}
+                onToggle={toggleDraft}
+                onApply={handleApply}
+                onReset={handleReset}
+                error={filterError}
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Left Docked Filter Sidebar (Desktop) */}
@@ -174,7 +177,7 @@ export default function HivesHub() {
       <section
         aria-label="Available listings"
         aria-busy={isLoading}
-        className="min-w-0 flex-1 pb-20 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-6 lg:py-5 lg:pr-10 lg:pb-8 [scrollbar-gutter:stable]"
+        className="min-w-0 flex-1 px-4 pb-20 sm:px-6 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-6 lg:py-5 lg:pb-24 [scrollbar-gutter:stable]"
       >
         <p
           role="status"

@@ -66,6 +66,11 @@ export default function BeeCursor() {
     });
 
     function moveCursor(e) {
+      if (e.clientX <= 0 && e.clientY <= 0) {
+        cursor.style.opacity = "0";
+        return;
+      }
+
       const target = e.target;
       if (!(target instanceof Element)) return;
 

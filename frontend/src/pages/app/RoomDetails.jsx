@@ -94,7 +94,7 @@ export default function RoomDetails() {
     content = (
       <>
         {/* Full-width "Dorm Details" sub-header pinned right below the top navbar */}
-        <div className="sticky top-16 z-30 w-full shrink-0 border-b border-[#3A2510]/15 bg-[#FFF6DE] px-5 py-2.5 shadow-[0_2px_10px_rgba(58,37,16,0.06)] sm:px-7 lg:static">
+        <div className="hive-hex-header-band sticky top-16 z-30 w-full shrink-0 border-b border-[#3A2510]/12 px-4 py-3.5 sm:px-6 lg:static">
           <div className="flex w-full flex-wrap items-center gap-3.5">
             <Link to="/hives" className={backButtonClass} onClick={playButtonSound}>
               <ArrowLeft size={16} strokeWidth={2.4} aria-hidden="true" />
@@ -103,9 +103,9 @@ export default function RoomDetails() {
 
             <span aria-hidden="true" className="h-5 w-px bg-[#3A2510]/20" />
 
-            <h2 className="font-barlow text-xl font-extrabold tracking-tight text-[#2B1B0E] sm:text-2xl">
+            <h1 className="font-barlow text-2xl font-extrabold leading-tight text-[#1A141A] sm:text-3xl">
               Dorm Details
-            </h2>
+            </h1>
           </div>
         </div>
 
