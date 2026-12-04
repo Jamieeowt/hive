@@ -212,17 +212,6 @@ export default function Signup() {
         title="Create a Hive Account"
         subtitle="Join our community. Your hive awaits!"
         isLogin={false}
-        footer={
-          <>
-            Already have an account?{" "}
-            <Link
-              to="/"
-              className="font-bold underline text-[#8E5915] hover:text-[#E59312]"
-            >
-              Log in here
-            </Link>
-          </>
-        }
         siteFooter={
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
             <span className="font-semibold">© HIVE (2026)</span>
@@ -251,12 +240,12 @@ export default function Signup() {
         <form
           onSubmit={handleSignup}
           noValidate
-          className="flex flex-col gap-3.5"
+          className="flex flex-col gap-4"
         >
-          {/* Compact 3-column paired registration fields (3 rows x 3 cols) */}
-          <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-3">
-            {/* Row 1: Account Type | Sex | Contact Number (+63) */}
-            <div className="flex min-w-0 flex-col gap-1">
+          {/* Logical 2-column paired registration fields */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Row 1 (Role): Account Type spanning both columns */}
+            <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
               <label
                 htmlFor="account_type"
                 className="text-sm font-medium text-stone-800"
@@ -287,6 +276,26 @@ export default function Signup() {
               )}
             </div>
 
+            {/* Row 2 (Personal Info — Name): First Name (left) | Last Name (right) */}
+            <AuthInput
+              label="First Name"
+              name="first_name"
+              placeholder="First name"
+              autoComplete="given-name"
+              error={errors.first_name}
+              compact
+            />
+
+            <AuthInput
+              label="Last Name"
+              name="last_name"
+              placeholder="Last name"
+              autoComplete="family-name"
+              error={errors.last_name}
+              compact
+            />
+
+            {/* Row 3 (Personal Info — Demographics & Contact): Sex (left) | Contact Number (right) */}
             <div className="flex min-w-0 flex-col gap-1">
               <label
                 htmlFor="sex"
@@ -361,25 +370,7 @@ export default function Signup() {
               )}
             </div>
 
-            {/* Row 2: First Name | Last Name | Username */}
-            <AuthInput
-              label="First Name"
-              name="first_name"
-              placeholder="First name"
-              autoComplete="given-name"
-              error={errors.first_name}
-              compact
-            />
-
-            <AuthInput
-              label="Last Name"
-              name="last_name"
-              placeholder="Last name"
-              autoComplete="family-name"
-              error={errors.last_name}
-              compact
-            />
-
+            {/* Row 4 (Account Info — Identity): Username (left) | Email Address (right) */}
             <AuthInput
               label="Username"
               name="username"
@@ -389,7 +380,6 @@ export default function Signup() {
               compact
             />
 
-            {/* Row 3: Email Address | Password | Confirm Password */}
             <AuthInput
               label="Email Address"
               name="email"
@@ -400,6 +390,7 @@ export default function Signup() {
               compact
             />
 
+            {/* Row 5: Password (left) | Confirm Password (right) */}
             <AuthInput
               label="Password"
               name="password"
@@ -442,15 +433,16 @@ export default function Signup() {
             />
           </div>
 
-          {/* Seeker Verification: readable 3-column inline bar */}
+          {/* Seeker Verification */}
           {accountType === "seeker" && (
-            <div className="grid grid-cols-1 items-end gap-3.5 rounded-xl border border-[#D3AF85]/50 bg-[#FFFCF5] px-4 py-3 md:grid-cols-3">
-              <div className="flex min-w-0 flex-col justify-center">
+            <div className="flex flex-col gap-3 rounded-xl border border-[#D3AF85]/50 bg-[#FFFCF5] p-4">
+              <div>
                 <h3 className="font-barlow text-base font-semibold text-[#8E5915]">
                   Seeker Verification
                 </h3>
-                <p className="font-manrope text-xs leading-snug text-[#8A7C76] sm:text-sm">
-                  Upload your Certificate of Registration (COR) or Student ID.
+                <p className="font-manrope mt-0.5 text-xs text-[#8A7C76] sm:text-sm">
+                  Please upload your Certificate of Registration (COR) or
+                  Student ID to verify your student status.
                 </p>
               </div>
 
@@ -464,12 +456,12 @@ export default function Signup() {
 
                 <label
                   htmlFor="cor_file"
-                  className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 border-dashed bg-white px-3.5 py-2.5 transition hover:border-[#E59312] hover:bg-[#FFF9E8] ${
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl border-2 border-dashed bg-white px-4 py-3 transition hover:border-[#E59312] hover:bg-[#FFF9E8] ${
                     errors.cor_file ? "border-red-500" : "border-[#D3AF85]"
                   }`}
                 >
                   <Upload
-                    size={17}
+                    size={18}
                     aria-hidden="true"
                     className="shrink-0 text-[#E59312]"
                   />
@@ -512,20 +504,21 @@ export default function Signup() {
             </div>
           )}
 
-          {/* Keeper Verification: readable 3-column inline row */}
+          {/* Keeper Verification: 2-column Valid ID Type + Upload Valid ID, Reminder underneath */}
           {accountType === "keeper" && (
-            <div className="flex flex-col gap-2 rounded-xl border border-[#D3AF85]/50 bg-[#FFFCF5] px-4 py-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+            <div className="flex flex-col gap-3 rounded-xl border border-[#D3AF85]/50 bg-[#FFFCF5] p-4">
+              <div>
                 <h3 className="font-barlow text-base font-semibold text-[#8E5915]">
                   Keeper Verification
                 </h3>
-                <p className="font-manrope text-xs text-[#8A7C76] sm:text-sm">
+                <p className="font-manrope mt-0.5 text-xs text-[#8A7C76] sm:text-sm">
                   Please provide a valid ID to verify your Keeper account.
+                  Maximum file size: 5MB.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 items-end gap-3.5 md:grid-cols-3">
-                {/* Col 1: Valid ID Type dropdown */}
+              <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
+                {/* Valid ID Type dropdown */}
                 <div className="flex min-w-0 flex-col gap-1">
                   <label
                     htmlFor="valid_id_type"
@@ -564,7 +557,7 @@ export default function Signup() {
                   )}
                 </div>
 
-                {/* Col 2: Upload Valid ID inline file button */}
+                {/* Upload Valid ID file dropzone */}
                 <div className="flex min-w-0 flex-col gap-1">
                   <label
                     htmlFor="valid_id_file"
@@ -586,10 +579,14 @@ export default function Signup() {
                       aria-hidden="true"
                       className="shrink-0 text-[#E59312]"
                     />
-                    <span className="min-w-0 flex-1 truncate font-manrope text-sm font-medium text-[#8E5915]">
+                    <span
+                      className={`min-w-0 flex-1 font-manrope text-sm font-medium text-[#8E5915] ${
+                        idFile ? "truncate" : ""
+                      }`}
+                    >
                       {idFile
                         ? idFile.name
-                        : "Upload PNG, JPG, JPEG, or PDF (max 5 MB)"}
+                        : "Upload PNG, JPG, JPEG, or PDF"}
                     </span>
                   </label>
 
@@ -616,23 +613,22 @@ export default function Signup() {
                     </p>
                   )}
                 </div>
+              </div>
 
-                {/* Col 3: Compact inline Reminder notice box */}
-                <div className="rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] px-3.5 py-2.5">
-                  <p className="font-manrope text-xs leading-snug text-[#8E5915] sm:text-sm">
-                    <span className="font-bold">Reminder:</span> Your account
-                    will be verified once your document is reviewed and approved.
-                  </p>
-                </div>
+              <div className="rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] px-3.5 py-2.5">
+                <p className="font-manrope text-xs leading-snug text-[#8E5915] sm:text-sm">
+                  <span className="font-bold">Reminder:</span> Your account will
+                  be verified once your document is reviewed and approved.
+                </p>
               </div>
             </div>
           )}
 
-          {/* Compact horizontal submission band: Terms | Turnstile | Create Account */}
-          <div className="mt-1 flex flex-col items-center gap-3 border-t border-[#D3AF85]/35 pt-3.5 lg:flex-row lg:items-center lg:justify-between">
-            {/* Left: Terms & Conditions */}
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <div className="flex items-start gap-2.5">
+          {/* Centered vertical submission stack: Terms -> Turnstile */}
+          <div className="flex flex-col items-center gap-3 pt-1 text-center">
+            {/* 1. Terms & Conditions Checkbox */}
+            <div className="flex flex-col items-center gap-1">
+              <div className="flex items-start justify-center gap-2.5">
                 <input
                   id="terms_accepted"
                   type="checkbox"
@@ -665,8 +661,8 @@ export default function Signup() {
               )}
             </div>
 
-            {/* Middle: Cloudflare Turnstile */}
-            <div className="flex shrink-0 flex-col items-center gap-1">
+            {/* 2. Cloudflare Turnstile Widget */}
+            <div className="flex w-full flex-col items-center gap-1">
               <TurnstileWidget
                 size="normal"
                 onTokenChange={(token) => {
@@ -692,8 +688,19 @@ export default function Signup() {
               )}
             </div>
 
-            {/* Right: Create Account button */}
-            <div className="w-full shrink-0 lg:w-auto lg:min-w-52">
+            {signupError && (
+              <p
+                role="alert"
+                className="text-center text-sm font-medium text-red-600"
+              >
+                {signupError}
+              </p>
+            )}
+          </div>
+
+          {/* 3. Sticky Submit Footer */}
+          <div className="sticky bottom-0 z-10 mt-3 flex flex-col items-center gap-2.5 border-t border-amber-100 bg-white/95 py-3 backdrop-blur-sm">
+            <div className="w-full max-w-sm">
               <HiveButton
                 type="submit"
                 raised
@@ -711,16 +718,17 @@ export default function Signup() {
                 )}
               </HiveButton>
             </div>
-          </div>
 
-          {signupError && (
-            <p
-              role="alert"
-              className="text-center text-sm font-medium text-red-600"
-            >
-              {signupError}
+            <p className="font-manrope text-sm text-[#423738]">
+              Already have an account?{" "}
+              <Link
+                to="/"
+                className="font-bold text-[#8E5915] underline hover:text-[#E59312]"
+              >
+                Log in here
+              </Link>
             </p>
-          )}
+          </div>
         </form>
       </AuthLayout>
 

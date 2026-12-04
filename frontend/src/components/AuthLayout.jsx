@@ -73,7 +73,7 @@ export default function AuthLayout({
 }) {
   return (
     <div
-      className={`relative flex flex-col overflow-x-hidden font-manrope text-[#1A141A] ${
+      className={`relative flex flex-col overflow-x-clip font-manrope text-[#1A141A] ${
         isLogin
           ? "min-h-svh bg-white lg:h-dvh lg:overflow-hidden"
           : "bg-honeycomb min-h-svh"
@@ -103,7 +103,7 @@ export default function AuthLayout({
         className={`relative z-20 mx-auto flex min-h-0 w-full flex-1 px-4 sm:px-6 md:px-10 ${
           isLogin
             ? "max-w-[1120px] grid grid-cols-1 items-center gap-6 py-4 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:py-2"
-            : "max-w-none items-center justify-center py-2 sm:py-3"
+            : "max-w-none items-center justify-center py-6 sm:py-8"
         }`}
       >
         {/* Login Left Column: Hero Branding & Highlights */}
@@ -216,8 +216,8 @@ export default function AuthLayout({
 
         {/* Right Column: Honey-Drip Card (Login) or Hex-Border Card (Signup) */}
         <section
-          className={`relative mx-auto ${
-            isLogin ? "w-full max-w-[400px]" : "w-[95%] max-w-5xl xl:max-w-6xl"
+          className={`relative mx-auto w-full ${
+            isLogin ? "max-w-[400px]" : "max-w-2xl lg:max-w-3xl"
           }`}
         >
           {/* Flying bees around the card */}
@@ -287,11 +287,11 @@ export default function AuthLayout({
                     src={honeycombBorder}
                     alt=""
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-0 top-0 z-0 block h-4 w-full object-cover object-top"
+                    className="pointer-events-none absolute left-0 top-0 z-0 block h-7 w-full object-cover object-top sm:h-8"
                   />
 
-                  <div className="relative z-10 px-5 pb-5 pt-7 sm:px-7">
-                    <div className="mb-3 text-center">
+                  <div className="relative z-10 px-5 pb-3 pt-10 sm:px-8 sm:pt-11">
+                    <div className="mb-4 text-center">
                       <h2 className="font-barlow text-2xl font-bold leading-tight text-[#1A141A] sm:text-3xl">
                         {title}
                       </h2>
@@ -302,9 +302,11 @@ export default function AuthLayout({
 
                     {children}
 
-                    <div className="mt-3 text-center font-manrope text-sm text-[#423738]">
-                      {footer}
-                    </div>
+                    {footer && (
+                      <div className="mt-3 text-center font-manrope text-sm text-[#423738]">
+                        {footer}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
