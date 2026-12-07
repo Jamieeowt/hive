@@ -5,11 +5,26 @@
 // requiresVerification   - the item is visible but LOCKED (padlock) until the
 //                          user's account is verified.
 export const NAV_ITEMS = [
+
+  {
+    key: "admin",
+    label: "Admin Dashboard",
+    to: "/admin",
+    roles: ["admin"],
+    requiresVerification: false,
+  },
+  {
+   key: "guest-settings",
+   label: "Settings",
+   to: "/settings",
+   roles: ["guest"],
+   requiresVerification: false,
+  },
   {
     key: "hives",
     label: "Hives Hub",
     to: "/hives",
-    roles: ["seeker", "keeper"],
+    roles: ["guest", "seeker", "keeper", "admin"],
   },
   {
     key: "beesties",
@@ -37,7 +52,7 @@ export const NAV_ITEMS = [
     key: "messages",
     label: "Messages",
     to: "/messages",
-    roles: ["seeker", "keeper"],
+    roles: ["seeker", "keeper", "admin"],
     requiresVerification: true,
   },
 ];
@@ -65,6 +80,10 @@ export function canUserAccess(user, item) {
 // Is the item visible but locked because the account is not verified yet?
 export function isItemLocked(user, item) {
   if (!user || !item) return false;
+   if (user.role === "admin" && item.key === "messages") {
+    return false;
+   }
+   
   return Boolean(item.requiresVerification) && !user.isVerified;
 }
 

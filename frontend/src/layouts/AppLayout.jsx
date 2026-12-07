@@ -1,3 +1,4 @@
+
 import { Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
@@ -6,10 +7,15 @@ import DevRoleSwitcher from "../components/DevRoleSwitcher";
 import PageLoader from "../components/PageLoader";
 import RouteErrorBoundary from "../components/RouteErrorBoundary";
 import honeycombBg from "../assets/honeycomb-bg.jpg";
+import { useSession } from "../context/session";
 
-// The shared frame for every page after login (Seeker AND Keeper).
+// Shared layout for Guests, Seekers, Keepers, and Administrators.
 export default function AppLayout() {
   const location = useLocation();
+  const { user } = useSession();
+
+  const isGuest = !user || user.role === "guest";
+
   const isFixedHubLayout = location.pathname === "/hives";
   const isRoomDetailsLayout = location.pathname.startsWith("/hives/");
   const isBeestiesLayout = location.pathname === "/beesties";
@@ -17,6 +23,7 @@ export default function AppLayout() {
   const isMyListingsLayout = location.pathname === "/my-listings";
   const isSettingsLayout = location.pathname === "/settings";
   const isMessagesLayout = location.pathname === "/messages";
+
   const usesDockedShell =
     isFixedHubLayout ||
     isRoomDetailsLayout ||
@@ -28,7 +35,7 @@ export default function AppLayout() {
 
   return (
     <div className="relative flex min-h-svh flex-col overflow-x-clip bg-[#FFF6DE] font-manrope text-[#1A141A] lg:h-dvh lg:overflow-hidden">
-      {/* skip link for keyboard users */}
+      {/* Skip link for keyboard users */}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#FFFCF5] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#8E5915]"
@@ -36,7 +43,7 @@ export default function AppLayout() {
         Skip to main content
       </a>
 
-      {/* honeycomb texture (same image as the login pages) */}
+      {/* Honeycomb texture */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
@@ -67,8 +74,7 @@ export default function AppLayout() {
                 : "mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:px-8"
             }
           >
-            {/* The Navbar stays visible while a page downloads or if it fails.
-                key={pathname} clears an old error when you go to another page. */}
+            {/* Navbar remains visible during loading or errors */}
             <RouteErrorBoundary key={location.pathname}>
               <Suspense fallback={<PageLoader label="Loading page..." />}>
                 <Outlet />
@@ -77,12 +83,13 @@ export default function AppLayout() {
           </div>
         </main>
 
-        {/* Single unified page-fit BuzzBot drawer across all authenticated pages */}
-        <BuzzBotWidget />
+        {/* BuzzBot is unavailable during Guest Preview */}
+        {!isGuest && user?.role !== "admin" && <BuzzBotWidget />}      
+      
       </div>
 
-      {/* TEMPORARY dev tool – delete this line when real login exists */}
-      <DevRoleSwitcher />
+      {/* Temporary development role switcher */}
+      {import.meta.env.DEV && <DevRoleSwitcher />}
     </div>
   );
 }

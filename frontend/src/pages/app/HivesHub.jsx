@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Search, SlidersHorizontal, Lock } from "lucide-react";
 import PageHeader from "../../components/PageHeader";
 import HiveFilters from "../../components/HiveFilters";
 import HiveCard from "../../components/HiveCard";
@@ -7,6 +8,7 @@ import HiveCardSkeleton from "../../components/HiveCardSkeleton";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import useAsyncData from "../../hooks/useAsyncData";
+import { useSession } from "../../context/session";
 import { fetchListings } from "../../services/mockApi";
 import {
   DEFAULT_FILTERS,
@@ -16,6 +18,9 @@ import {
 } from "../../utils/listingFilters";
 import { playButtonSound } from "../../utils/buttonSound";
 
+// Matches hives_hub.php guest preview scope rule
+const GUEST_PREVIEW_LIMIT = 25;
+
 // "Laptop or bigger" screen (same breakpoint as Tailwind's "lg").
 const LAPTOP_QUERY = "(min-width: 1024px)";
 
@@ -24,6 +29,9 @@ function isLaptopOrBigger() {
 }
 
 export default function HivesHub() {
+  const { user } = useSession();
+  const isGuest = !user || user.role === "guest";
+
   // BACKEND PLACEHOLDER: fetchListings (services/mockApi.js) will become a
   // real request. Loading and error screens below work with it automatically.
   const {
@@ -43,7 +51,12 @@ export default function HivesHub() {
   // tablets. To start closed everywhere, change this to: useState(false)
   const [filtersOpen, setFiltersOpen] = useState(isLaptopOrBigger);
 
-  const results = listings ? filterListings(listings, applied) : [];
+  const filteredResults = listings ? filterListings(listings, applied) : [];
+  const isCappedForGuest = isGuest && filteredResults.length > GUEST_PREVIEW_LIMIT;
+  const results = isGuest
+    ? filteredResults.slice(0, GUEST_PREVIEW_LIMIT)
+    : filteredResults;
+
   const activeCount = countActiveFilters(applied);
   const hasData = !isLoading && !error;
 
@@ -78,6 +91,16 @@ export default function HivesHub() {
     setFilterError("");
   }
 
+  const countLabel = hasData
+    ? isGuest
+      ? `Showing ${results.length} of ${filteredResults.length} available ${
+          filteredResults.length === 1 ? "listing" : "listings"
+        } (Guest Preview)`
+      : `Showing ${results.length} available ${
+          results.length === 1 ? "listing" : "listings"
+        }`
+    : "";
+
   return (
     <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:flex-row lg:overflow-hidden">
       {/* Mobile / tablet header & filter toggle */}
@@ -92,7 +115,10 @@ export default function HivesHub() {
           <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
               type="button"
-              onClick={() => setFiltersOpen((open) => !open)}
+              onClick={() => {
+                playButtonSound();
+                setFiltersOpen((open) => !open);
+              }}
               aria-expanded={filtersOpen}
               aria-controls="hive-filters-mobile"
               className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 font-manrope text-sm font-bold transition-colors hover:bg-[#FFF3D0] ${
@@ -109,11 +135,7 @@ export default function HivesHub() {
               role="status"
               className="font-manrope text-sm font-semibold text-[#423738]"
             >
-              {isLoading && "Loading available listings..."}
-              {hasData &&
-                `Showing ${results.length} available ${
-                  results.length === 1 ? "listing" : "listings"
-                }`}
+              {isLoading ? "Loading available listings..." : countLabel}
             </p>
           </div>
 
@@ -179,15 +201,52 @@ export default function HivesHub() {
         aria-busy={isLoading}
         className="min-w-0 flex-1 px-4 pb-20 sm:px-6 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-6 lg:py-5 lg:pb-24 [scrollbar-gutter:stable]"
       >
+        {isGuest && (
+          <div
+            role="region"
+            aria-label="Guest access notice"
+            className="mb-4 flex flex-col gap-3 rounded-2xl border border-[#D3AF85] bg-[#FFFCF5] p-4 shadow-[0_4px_14px_rgba(142,89,21,0.08)] sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF3D0] text-[#8E5915]">
+                <Lock size={16} aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-barlow text-base font-bold text-[#1A141A]">
+                  You&apos;re browsing as a Guest
+                </p>
+                <p className="font-manrope text-xs leading-relaxed text-[#423738]">
+                  Guests can browse and filter up to {GUEST_PREVIEW_LIMIT} available
+                  listings. Log in or create an account to view room details
+                  and access other HIVE features.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Link
+                to="/"
+                onClick={playButtonSound}
+                className="rounded-xl border border-[#D3AF85] bg-[#FFF9E8] px-3.5 py-2 font-manrope text-xs font-bold text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915]"
+              >
+                Log In
+              </Link>
+              <Link
+                to="/signup"
+                onClick={playButtonSound}
+                className="rounded-xl border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] px-3.5 py-2 font-manrope text-xs font-bold text-[#1A141A] transition-all hover:brightness-105"
+              >
+                Sign Up
+              </Link>
+            </div>
+          </div>
+        )}
+
         <p
           role="status"
           className="mb-4 hidden font-manrope text-sm font-semibold text-[#423738] lg:block"
         >
-          {isLoading && "Loading available listings..."}
-          {hasData &&
-            `Showing ${results.length} available ${
-              results.length === 1 ? "listing" : "listings"
-            }`}
+          {isLoading ? "Loading available listings..." : countLabel}
         </p>
 
         {isLoading ? (
@@ -208,13 +267,40 @@ export default function HivesHub() {
             onRetry={retry}
           />
         ) : results.length > 0 ? (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {results.map((listing) => (
-              <li key={listing.id} className="flex min-w-0">
-                <HiveCard listing={listing} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {results.map((listing) => (
+                <li key={listing.id} className="flex min-w-0">
+                  <HiveCard listing={listing} isGuest={isGuest} />
+                </li>
+              ))}
+            </ul>
+
+            {isCappedForGuest && (
+              <div className="mt-6 rounded-2xl border border-[#D3AF85] bg-[#FFF9E8] p-4 text-center">
+                <p className="font-manrope text-sm font-semibold text-[#423738]">
+                  Showing the first {GUEST_PREVIEW_LIMIT} of{" "}
+                  {filteredResults.length} matching listings in Guest Preview.
+                </p>
+                <div className="mt-2.5 flex justify-center gap-2.5">
+                  <Link
+                    to="/"
+                    onClick={playButtonSound}
+                    className="rounded-xl border border-[#D3AF85] bg-[#FFFCF5] px-4 py-2 font-manrope text-xs font-bold text-[#423738] hover:bg-[#FFF3D0]"
+                  >
+                    Log In to See All
+                  </Link>
+                  <Link
+                    to="/signup"
+                    onClick={playButtonSound}
+                    className="rounded-xl border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] px-4 py-2 font-manrope text-xs font-bold text-[#1A141A] hover:brightness-105"
+                  >
+                    Create Account
+                  </Link>
+                </div>
+              </div>
+            )}
+          </>
         ) : (
           <EmptyState
             icon={Search}

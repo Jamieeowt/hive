@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
 import AuthInput from "../../components/AuthInput";
 import HiveButton from "../../components/HiveButton";
@@ -8,9 +8,22 @@ import TermsModal from "../../components/TermsModal";
 import { playButtonSound } from "../../utils/buttonSound";
 import { loginRequest } from "../../services/mockApi";
 import TurnstileWidget from "../../components/TurnstileWidget";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, UserRound } from "lucide-react";
+import ConfirmDialog from "../../components/ConfirmDialog";
+import { useSession } from "../../context/session";
 
 export default function Login() {
+    const navigate = useNavigate();
+  const { setMockUserKey } = useSession();
+  const [showGuestConfirm, setShowGuestConfirm] = useState(false);
+
+  function handleGuestAccess() {
+    playButtonSound();
+    setMockUserKey("guest");
+    setShowGuestConfirm(false);
+    navigate("/hives");
+  }
+
   const [errors, setErrors] = useState({});
   const [loginError, setLoginError] = useState("");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
@@ -185,8 +198,31 @@ export default function Login() {
             ) : (
               "Log in →"
             )}
-          </HiveButton>
+                   </HiveButton>
+
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-[#D3AF85]/50" />
+
+            <span className="text-xs font-semibold text-[#5A5248]">
+              OR
+            </span>
+
+            <div className="h-px flex-1 bg-[#D3AF85]/50" />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              playButtonSound();
+              setShowGuestConfirm(true);
+            }}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#B8750D] bg-[#FFFCF5] px-4 py-3 font-manrope text-sm font-bold text-[#8E5915] transition-colors hover:bg-[#FFF3D0]"
+          >
+            <UserRound size={18} aria-hidden="true" />
+            Continue as Guest
+          </button>
         </form>
+
       </AuthLayout>
 
       <ForgotPasswordModal
@@ -195,6 +231,19 @@ export default function Login() {
       />
 
       {showTerms && <TermsModal onClose={() => setShowTerms(false)} />}
+              <ConfirmDialog
+        open={showGuestConfirm}
+        title="Are you sure you want to access Hive as a guest user?"
+        subtitle="Your actions are limited until you create an account."
+        icon={<UserRound size={22} />}
+        iconTone="primary"
+        items={[]}
+        editLabel="Cancel"
+        confirmLabel="Continue as Guest"
+        confirmVariant="primary"
+        onEdit={() => setShowGuestConfirm(false)}
+        onConfirm={handleGuestAccess}
+      />
     </>
   );
 }
