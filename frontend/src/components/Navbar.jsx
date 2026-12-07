@@ -17,11 +17,9 @@ import { useMessages } from "../context/messages";
 import { getNavItemsForUser, isItemLocked } from "../config/navItems";
 import { getUnverifiedLabel } from "../utils/permissions";
 
-// Glowing golden-yellow oblong pill for the currently active page inside the #FFF6DE track.
 const activeClass =
   "border-[#B8750D]/55 bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] font-bold text-[#2B1B0E] shadow-[0_2px_12px_rgba(244,179,21,0.45)]";
 
-// Transparent brown-text inactive buttons sitting directly on the #FFF6DE pill track.
 const idleClass = (locked) =>
   locked
     ? "border-transparent bg-transparent font-semibold text-[#7B5D3E] hover:bg-[#E59312]/12 hover:text-[#3A2510]"
@@ -45,8 +43,6 @@ const mobileLinkClass =
           : "border-[#FFF6DE]/20 bg-white/8 font-semibold text-[#FFF6DE] hover:bg-white/16 hover:text-[#FFE7A3]"
     }`;
 
-// The round Settings (gear) button on the right side of the navbar,
-// styled to match the warm golden-amber HiveButton ("View Room Details").
 const settingsLinkClass = ({ isActive }) =>
   `flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] text-[#1A141A] shadow-[0_2px_8px_rgba(0,0,0,0.25)] transition-all duration-200 hover:brightness-105 active:brightness-95 ${
     isActive
@@ -54,7 +50,6 @@ const settingsLinkClass = ({ isActive }) =>
       : ""
   }`;
 
-// Menu text, plus a padlock when locked and a live red dot for unread messages.
 function NavItemLabel({ item, locked, showUnreadDot = false }) {
   return (
     <span className="relative inline-flex items-center">
@@ -85,7 +80,6 @@ function NavItemLabel({ item, locked, showUnreadDot = false }) {
   );
 }
 
-// Icon-only verified seal or unverified warning indicator with hover tooltip.
 function VerifiedStatusIcon({ user }) {
   const unverifiedLabel = getUnverifiedLabel(user);
 
@@ -120,6 +114,8 @@ export default function Navbar() {
   const { hasUnreadMessages } = useMessages();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const isGuest = !user || user.role === "guest";
   const isFullBleedHub =
     location.pathname === "/hives" ||
     location.pathname.startsWith("/hives/") ||
@@ -128,12 +124,11 @@ export default function Navbar() {
     location.pathname.startsWith("/my-listings");
 
   const items = getNavItemsForUser(user);
-  const avatarKey = profile?.avatarKey ?? user.avatarKey ?? null;
+  const avatarKey = profile?.avatarKey ?? user?.avatarKey ?? null;
   const avatarSrc =
-    user.profilePhotoUrl ?? user.avatarUrl ?? user.photoUrl ?? null;
-  const displayName = user.username || user.firstName || "User";
+    user?.profilePhotoUrl ?? user?.avatarUrl ?? user?.photoUrl ?? null;
+  const displayName = user?.username || user?.firstName || "User";
 
-  // Let the Escape key close the mobile menu.
   useEffect(() => {
     if (!menuOpen) return;
 
@@ -152,7 +147,7 @@ export default function Navbar() {
           isFullBleedHub ? "max-w-none lg:px-6" : "max-w-7xl lg:px-8"
         }`}
       >
-        {/* Logo: mascot on the left, HIVE name on its right */}
+        {/* Logo */}
         <Link
           to="/hives"
           aria-label="HIVE – go to Hives Hub"
@@ -171,7 +166,7 @@ export default function Navbar() {
           />
         </Link>
 
-        {/* Desktop navigation: single #FFF6DE oblong pill track */}
+        {/* Desktop navigation */}
         <nav
           aria-label="Main navigation"
           className="hidden items-center gap-2 rounded-full bg-[#FFF6DE] px-2 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.2)] lg:flex"
@@ -196,30 +191,49 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* Right side: user profile (avatar + username + verified icon), Settings button, mobile menu button */}
+        {/* Right side: Guest Log In / Sign Up OR Authenticated Profile + Settings */}
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-          <div className="hidden items-center gap-2 lg:flex">
-            <PersonAvatar
-              src={avatarSrc}
-              avatarKey={avatarKey}
-              name={displayName}
-              size={36}
-            />
-            <span className="font-manrope text-sm font-semibold text-[#F5EBD7] xl:text-base">
-              {displayName}
-            </span>
-            <VerifiedStatusIcon user={user} />
-          </div>
+          {isGuest ? (
+            <div className="hidden items-center gap-2 sm:flex">
+              <Link
+                to="/"
+                className="inline-flex min-h-10 items-center justify-center rounded-full border border-[#FFF6DE]/25 bg-white/10 px-4 py-2 font-manrope text-sm font-semibold text-[#FFF8E7] transition-colors hover:bg-white/20"
+              >
+                Log In
+              </Link>
+              <Link
+                to="/signup"
+                className="inline-flex min-h-10 items-center justify-center rounded-full border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] px-4 py-2 font-manrope text-sm font-bold text-[#1A141A] shadow-[0_2px_8px_rgba(0,0,0,0.25)] transition-all hover:brightness-105"
+              >
+                Sign Up
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="hidden items-center gap-2 lg:flex">
+                <PersonAvatar
+                  src={avatarSrc}
+                  avatarKey={avatarKey}
+                  name={displayName}
+                  size={36}
+                />
+                <span className="font-manrope text-sm font-semibold text-[#F5EBD7] xl:text-base">
+                  {displayName}
+                </span>
+                <VerifiedStatusIcon user={user} />
+              </div>
 
-          <NavLink
-            to="/settings"
-            aria-label="Settings"
-            title="Settings"
-            onClick={() => setMenuOpen(false)}
-            className={settingsLinkClass}
-          >
-            <SettingsIcon size={20} strokeWidth={2.2} aria-hidden="true" />
-          </NavLink>
+              <NavLink
+                to="/settings"
+                aria-label="Settings"
+                title="Settings"
+                onClick={() => setMenuOpen(false)}
+                className={settingsLinkClass}
+              >
+                <SettingsIcon size={20} strokeWidth={2.2} aria-hidden="true" />
+              </NavLink>
+            </>
+          )}
 
           <button
             type="button"
@@ -240,16 +254,35 @@ export default function Navbar() {
           id="mobile-menu"
           className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-white/10 bg-[#2A1A0E] px-4 pb-4 pt-3 sm:px-6 lg:hidden"
         >
-          <div className="mb-2 flex flex-wrap items-center gap-2.5 px-4 font-manrope text-sm text-[#F5EBD7]">
-            <PersonAvatar
-              src={avatarSrc}
-              avatarKey={avatarKey}
-              name={displayName}
-              size={36}
-            />
-            <span className="font-semibold">{displayName}</span>
-            <VerifiedStatusIcon user={user} />
-          </div>
+          {isGuest ? (
+            <div className="mb-3 flex flex-wrap items-center gap-2 px-1">
+              <Link
+                to="/"
+                onClick={() => setMenuOpen(false)}
+                className="flex-1 rounded-xl border border-[#FFF6DE]/25 bg-white/10 px-4 py-2.5 text-center font-manrope text-sm font-semibold text-[#FFF8E7] hover:bg-white/20"
+              >
+                Log In
+              </Link>
+              <Link
+                to="/signup"
+                onClick={() => setMenuOpen(false)}
+                className="flex-1 rounded-xl border border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] px-4 py-2.5 text-center font-manrope text-sm font-bold text-[#1A141A] hover:brightness-105"
+              >
+                Sign Up
+              </Link>
+            </div>
+          ) : (
+            <div className="mb-2 flex flex-wrap items-center gap-2.5 px-4 font-manrope text-sm text-[#F5EBD7]">
+              <PersonAvatar
+                src={avatarSrc}
+                avatarKey={avatarKey}
+                name={displayName}
+                size={36}
+              />
+              <span className="font-semibold">{displayName}</span>
+              <VerifiedStatusIcon user={user} />
+            </div>
+          )}
 
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {items.map((item) => {
