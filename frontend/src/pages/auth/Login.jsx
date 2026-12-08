@@ -10,10 +10,6 @@ import { useSession } from "../../context/session";
 import TurnstileWidget from "../../components/TurnstileWidget";
 import { LoaderCircle } from "lucide-react";
 
-const ADMIN_DASHBOARD_URL = import.meta.env.DEV
-  ? "http://localhost/hive/admin_dashboard.php"
-  : "/admin_dashboard.php";
-
 function isAdminUser(account) {
   if (!account) return false;
   return (
@@ -33,14 +29,6 @@ export default function Login() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileError, setTurnstileError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-
-  if (user) {
-    if (isAdminUser(user)) {
-      window.location.replace(ADMIN_DASHBOARD_URL);
-      return null;
-    }
-    return <Navigate to="/hives" replace />;
-  }
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -83,12 +71,9 @@ export default function Login() {
         turnstileToken,
       });
 
-      if (isAdminUser(loggedInUser)) {
-        window.location.replace(ADMIN_DASHBOARD_URL);
-        return;
-      }
-
-      navigate("/hives", { replace: true });
+      navigate(isAdminUser(loggedInUser) ? "/admin" : "/hives", {
+        replace: true,
+      });
     } catch (error) {
       setLoginError(
         error.message ||

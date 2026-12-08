@@ -55,17 +55,17 @@ export default function ReportListingForm({ listing }) {
     setIsSubmitting(true);
 
     try {
-      // BACKEND PLACEHOLDER: submitReport (services/mockApi.js) sends nothing
-      // yet. The real one should THROW an Error when the request fails.
       await submitReport({ listingId: listing.id, reason, details });
 
       setReason("");
       setDetails("");
       setSubmitted(true);
       setConfirmOpen(false);
-    } catch {
+    } catch (err) {
       setConfirmOpen(false);
-      setSubmitError("We couldn't send your report. Please try again.");
+      setSubmitError(
+        err?.message || "We couldn't send your report. Please try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -182,7 +182,7 @@ export default function ReportListingForm({ listing }) {
               />
               <span>
                 <span className="font-bold">Report Submitted:</span> Thank you.
-                Your report has been recorded for review by the HIVE team.
+                Your report has been recorded for review by the administrators.
               </span>
             </p>
           )}
