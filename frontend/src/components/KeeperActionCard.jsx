@@ -1,20 +1,21 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Lock, MessageCircle, Phone, TriangleAlert } from "lucide-react";
 import HiveButton from "./HiveButton";
 import ButtonSpinner from "./ButtonSpinner";
-import { startConversation } from "../services/mockApi";
+import { startConversation } from "../services/api";
 import Tag from "./Tag";
 import { useSession } from "../context/session";
+import { useMessages } from "../context/messages";
 import { can } from "../utils/permissions";
 import { formatPesoWhole } from "../utils/formatters";
 import { playButtonSound } from "../utils/buttonSound";
 
 // Price, Keeper info, and the main action button for one listing.
-//   listing - one item from mockListings.js
 export default function KeeperActionCard({ listing }) {
   const { user } = useSession();
-  const [showMessagingNotice, setShowMessagingNotice] = useState(false);
+  const { addLocalThread } = useMessages();
+  const navigate = useNavigate();
   const [isOpening, setIsOpening] = useState(false);
   const [inquireError, setInquireError] = useState("");
 
@@ -28,19 +29,20 @@ export default function KeeperActionCard({ listing }) {
     playButtonSound();
     setIsOpening(true);
     setInquireError("");
-    setShowMessagingNotice(false);
 
     try {
-      // BACKEND PLACEHOLDER (Phase 5): startConversation (services/mockApi.js)
-      // should open or create a conversation with this Keeper. After it
-      // works, go to /messages instead of showing the notice below.
-      await startConversation({
+      const res = await startConversation({
         listingId: listing.id,
         otherUserId: keeper.id,
       });
-      setShowMessagingNotice(true);
-    } catch {
-      setInquireError("We couldn't open the chat. Please try again.");
+      if (res.thread) {
+        addLocalThread(res.thread);
+      }
+      navigate("/messages");
+    } catch (error) {
+      setInquireError(
+        error.message || "We couldn't open the chat. Please try again.",
+      );
     } finally {
       setIsOpening(false);
     }
@@ -137,17 +139,6 @@ export default function KeeperActionCard({ listing }) {
                 className="mt-3 font-manrope text-xs text-red-600"
               >
                 {inquireError}
-              </p>
-            )}
-
-            {showMessagingNotice && (
-              <p
-                role="status"
-                className="mt-2 rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] px-3 py-2 font-manrope text-xs leading-4 text-[#8E5915]"
-              >
-                <span className="font-bold">Placeholder:</span> Messaging is
-                coming in Phase 5. This button will open a chat with{" "}
-                {keeper.name}.
               </p>
             )}
           </>

@@ -1,15 +1,25 @@
 import { Suspense } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import BuzzBotWidget from "../components/BuzzBotWidget";
-import DevRoleSwitcher from "../components/DevRoleSwitcher";
 import PageLoader from "../components/PageLoader";
 import RouteErrorBoundary from "../components/RouteErrorBoundary";
 import honeycombBg from "../assets/honeycomb-bg.jpg";
+import { useSession } from "../context/session";
 
 // The shared frame for every page after login (Seeker AND Keeper).
 export default function AppLayout() {
+  const { user, isLoadingSession } = useSession();
   const location = useLocation();
+
+  if (isLoadingSession) {
+    return <PageLoader label="Loading session..." />;
+  }
+
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+
   const isFixedHubLayout = location.pathname === "/hives";
   const isRoomDetailsLayout = location.pathname.startsWith("/hives/");
   const isBeestiesLayout = location.pathname === "/beesties";
@@ -67,8 +77,6 @@ export default function AppLayout() {
                 : "mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:px-8"
             }
           >
-            {/* The Navbar stays visible while a page downloads or if it fails.
-                key={pathname} clears an old error when you go to another page. */}
             <RouteErrorBoundary key={location.pathname}>
               <Suspense fallback={<PageLoader label="Loading page..." />}>
                 <Outlet />
@@ -80,9 +88,6 @@ export default function AppLayout() {
         {/* Single unified page-fit BuzzBot drawer across all authenticated pages */}
         <BuzzBotWidget />
       </div>
-
-      {/* TEMPORARY dev tool – delete this line when real login exists */}
-      <DevRoleSwitcher />
     </div>
   );
 }

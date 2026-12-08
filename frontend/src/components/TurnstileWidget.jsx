@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 const SITE_KEY =
-  import.meta.env.VITE_TURNSTILE_SITE_KEY || "0x4AAAAAAGexE2adDHwBBf8H";
+  import.meta.env.VITE_TURNSTILE_SITE_KEY;
 const SCRIPT_ID = "cloudflare-turnstile-script";
 
 export default function TurnstileWidget({

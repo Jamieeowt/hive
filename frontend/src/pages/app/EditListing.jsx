@@ -2,25 +2,32 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Lock, Search } from "lucide-react";
 import EmptyState from "../../components/EmptyState";
+import ErrorState from "../../components/ErrorState";
 import HiveButton from "../../components/HiveButton";
 import ListingForm from "../../components/ListingForm";
 import PageHeader from "../../components/PageHeader";
+import PageLoader from "../../components/PageLoader";
 import { useSession } from "../../context/session";
-import { getListingById } from "../../data/mockListings";
-import { updateListing } from "../../services/mockApi";
+import useAsyncData from "../../hooks/useAsyncData";
+import { fetchListingById, updateListing } from "../../services/api";
 import { listingToFormValues } from "../../utils/listingFormValues";
 import { playButtonSound } from "../../utils/buttonSound";
 
 const backLinkClass =
   "inline-flex items-center gap-1.5 font-manrope text-sm font-bold text-[#8E5915] hover:text-[#E59312] hover:underline";
 
-// "Edit Details & Photos": the same form as Post a Room, already filled in.
 export default function EditListing() {
-  // "listingId" comes from the route "my-listings/:listingId/edit" in App.jsx.
   const { listingId } = useParams();
   const { user } = useSession();
   const [saved, setSaved] = useState(null);
   const successRef = useRef(null);
+
+  const {
+    data: listing,
+    error,
+    isLoading,
+    retry,
+  } = useAsyncData(fetchListingById, listingId);
 
   useEffect(() => {
     if (saved) {
@@ -29,10 +36,22 @@ export default function EditListing() {
     }
   }, [saved]);
 
-  const listing = getListingById(listingId);
-  const isOwner = Boolean(listing) && listing.keeper.id === user.id;
+  if (isLoading) {
+    return <PageLoader label="Loading listing..." />;
+  }
 
-  // Wrong address, or somebody else's listing.
+  if (error) {
+    return (
+      <ErrorState
+        title="We couldn't load this listing"
+        message="Please check your internet connection and try again."
+        onRetry={retry}
+      />
+    );
+  }
+
+  const isOwner = Boolean(listing) && listing.keeper.id === user?.id;
+
   if (!isOwner) {
     return (
       <EmptyState
@@ -55,7 +74,6 @@ export default function EditListing() {
     );
   }
 
-  // Admin-locked listings can't be edited.
   if (listing.status === "Taken Down") {
     return (
       <EmptyState
@@ -79,7 +97,6 @@ export default function EditListing() {
   }
 
   async function handleSubmit(updated) {
-    // BACKEND PLACEHOLDER: nothing is saved yet (see services/mockApi.js).
     await updateListing({ listingId: listing.id, listing: updated });
     setSaved(updated);
   }
@@ -114,7 +131,7 @@ export default function EditListing() {
             tabIndex={-1}
             className="mt-3 font-barlow text-xl font-bold text-[#1A141A] outline-none sm:text-2xl"
           >
-            Your changes were submitted
+            Your changes were saved
           </h2>
 
           <p className="mt-2 wrap-break-word font-manrope text-sm font-bold text-[#423738]">
@@ -125,9 +142,8 @@ export default function EditListing() {
             role="status"
             className="mx-auto mt-4 max-w-md rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] p-3 font-manrope text-xs leading-5 text-[#8E5915]"
           >
-            <span className="font-bold">Placeholder:</span> Nothing was saved or
-            uploaded. Once the backend is connected, your changes will appear in
-            My Listings and the Hives Hub.
+            Your updated listing details and photos are now live in My Listings
+            and the Hives Hub.
           </p>
 
           <div className="mt-5 flex justify-center">
@@ -154,7 +170,7 @@ export default function EditListing() {
           requirePhotos={false}
           photoNote={`Photos are optional when editing. This listing has ${listing.photos.length} saved ${
             listing.photos.length === 1 ? "photo" : "photos"
-          }; any you add here are extra. Setting a cover photo or deleting old photos will be connected when the backend is ready.`}
+          }; any new photos you upload here will be added to the gallery.`}
           onSubmit={handleSubmit}
         />
       )}

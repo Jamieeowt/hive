@@ -70,7 +70,7 @@ function sendNewMessageNotification(
     $safe_preview = nl2br(htmlspecialchars($trimmed, ENT_QUOTES, 'UTF-8'));
 
     $base_url = hive_base_url();
-    $chat_url = $base_url . '/chat.php?thread_id=' . $thread_id;
+    $chat_url = rtrim($base_url, '/') . '/messages?thread=' . $thread_id;
 
     $subject = "New message from {$sender_name} regarding {$listing_title} — HIVE";
 

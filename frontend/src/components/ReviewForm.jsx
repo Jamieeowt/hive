@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CheckCircle2, Star, Upload } from "lucide-react";
 import ConfirmDialog from "./ConfirmDialog";
 import HiveButton from "./HiveButton";
-import { submitReview } from "../services/mockApi";
+import { submitReview } from "../services/api";
 import { REVIEW_RATING_OPTIONS, RESIDENCY_OPTIONS } from "../data/lookups";
 import { validateUploadFile } from "../utils/fileValidation";
 import { playButtonSound } from "../utils/buttonSound";

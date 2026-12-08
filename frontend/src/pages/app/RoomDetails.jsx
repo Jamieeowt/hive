@@ -11,7 +11,7 @@ import ReviewsSection from "../../components/ReviewsSection";
 import RoomDetailsSkeleton from "../../components/RoomDetailsSkeleton";
 import Tag from "../../components/Tag";
 import useAsyncData from "../../hooks/useAsyncData";
-import { fetchListingById } from "../../services/mockApi";
+import { fetchListingById } from "../../services/api";
 import { playButtonSound } from "../../utils/buttonSound";
 
 // Color of the status tag (Available / Occupied / Removed / Taken Down).

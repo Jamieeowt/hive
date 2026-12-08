@@ -93,7 +93,7 @@ $hiveDefaults = [
     'SMTP_USER'               => '',
     'SMTP_PASS'               => '',
     'SMTP_FROM_EMAIL'         => '',
-    'SMTP_FROM_NAME'          => 'HIVE Student Housing',
+    'SMTP_FROM_NAME'          => 'HIVE',
 ];
 
 foreach ($hiveDefaults as $constName => $fallback) {

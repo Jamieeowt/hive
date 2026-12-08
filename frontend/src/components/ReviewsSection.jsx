@@ -4,10 +4,8 @@ import ReviewForm from "./ReviewForm";
 import Tag from "./Tag";
 import VerificationLock from "./VerificationLock";
 import { useSession } from "../context/session";
-import { getReviewsForListing, getRatingSummary } from "../data/mockReviews";
 import { can } from "../utils/permissions";
 
-// standardizes date formatting from "2026-11-20" to "Nov 20, 2026"
 function formatReviewDate(value) {
   const [year, month, day] = value.split("-").map(Number);
   return new Intl.DateTimeFormat("en-PH", {
@@ -17,7 +15,6 @@ function formatReviewDate(value) {
   }).format(new Date(year, month - 1, day));
 }
 
-// Five stars, filled up to the rating.
 function Stars({ rating }) {
   return (
     <span
@@ -40,8 +37,6 @@ function Stars({ rating }) {
 }
 
 function ReviewItem({ review }) {
-  // Only "Verified" reviews are called verified. "Pending" and "Unverified"
-  // both show the "Unverified" label.
   const isVerified = review.verificationStatus === "Verified";
 
   return (
@@ -77,33 +72,32 @@ function ReviewItem({ review }) {
   );
 }
 
-// The whole "Tenant Reviews" card.  listing = one item from mockListings.js
 export default function ReviewsSection({ listing }) {
   const { user } = useSession();
+  const [reviews, setReviews] = useState(listing.reviews || []);
 
-  // Reviews the person adds on this page (lost on refresh).
-  // BACKEND PLACEHOLDER: replace with the API response after submitting.
-  const [localReviews, setLocalReviews] = useState([]);
+  const isOwner = user?.id === listing.keeper.id;
 
-  const isOwner = user.id === listing.keeper.id;
-
-  const reviews = [...localReviews, ...getReviewsForListing(listing.id)].sort(
-    (a, b) => b.createdAt.localeCompare(a.createdAt),
-  );
-
-  // Rating only counts verified reviews (same rule as Hives Hub).
-  const rating = getRatingSummary(listing.id);
+  const verified = reviews.filter((r) => r.verificationStatus === "Verified");
+  const rating =
+    verified.length === 0
+      ? { average: 0, count: 0 }
+      : {
+          average:
+            verified.reduce((sum, r) => sum + r.rating, 0) / verified.length,
+          count: verified.length,
+        };
 
   function handleSubmitted(data) {
-    const lastInitial = user.lastName.charAt(0).toUpperCase();
+    const lastInitial = (user?.lastName || "").charAt(0).toUpperCase();
 
-    setLocalReviews((previous) => [
+    setReviews((previous) => [
       {
         id: `local-${Date.now()}`,
         listingId: listing.id,
-        reviewerName: `${user.firstName} ${lastInitial}.`,
+        reviewerName: `${user?.firstName || "User"} ${lastInitial}.`,
         verificationStatus: "Pending",
-        createdAt: new Date().toLocaleDateString("en-CA"), // YYYY-MM-DD
+        createdAt: new Date().toLocaleDateString("en-CA"),
         ...data,
       },
       ...previous,
@@ -145,7 +139,6 @@ export default function ReviewsSection({ listing }) {
         </p>
       </div>
 
-      {/* Leave a review: form, lock, or a note for the owner */}
       <div className="mt-4 rounded-xl border border-[#D3AF85]/40 bg-[#FFF9E8] p-3.5 sm:p-4">
         <h3 className="mb-3 font-barlow text-base font-bold text-[#8E5915]">
           Leave a Review
@@ -166,7 +159,6 @@ export default function ReviewsSection({ listing }) {
         )}
       </div>
 
-      {/* Review list */}
       {reviews.length > 0 ? (
         <ul aria-label="Tenant reviews" className="mt-4 flex flex-col gap-3">
           {reviews.map((review) => (

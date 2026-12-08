@@ -7,7 +7,7 @@ import HiveCardSkeleton from "../../components/HiveCardSkeleton";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import useAsyncData from "../../hooks/useAsyncData";
-import { fetchListings } from "../../services/mockApi";
+import { fetchListings } from "../../services/api";
 import {
   DEFAULT_FILTERS,
   filterListings,

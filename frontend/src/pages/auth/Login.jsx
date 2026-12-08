@@ -1,16 +1,31 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
 import AuthInput from "../../components/AuthInput";
 import HiveButton from "../../components/HiveButton";
 import ForgotPasswordModal from "../../components/ForgotPasswordModal";
 import TermsModal from "../../components/TermsModal";
 import { playButtonSound } from "../../utils/buttonSound";
-import { loginRequest } from "../../services/mockApi";
+import { useSession } from "../../context/session";
 import TurnstileWidget from "../../components/TurnstileWidget";
 import { LoaderCircle } from "lucide-react";
 
+const ADMIN_DASHBOARD_URL = import.meta.env.DEV
+  ? "http://localhost/hive/admin_dashboard.php"
+  : "/admin_dashboard.php";
+
+function isAdminUser(account) {
+  if (!account) return false;
+  return (
+    String(account.role || "").toLowerCase() === "admin" ||
+    Number(account.userCode ?? account.user_code) === 3
+  );
+}
+
 export default function Login() {
+  const { user, login } = useSession();
+  const navigate = useNavigate();
+
   const [errors, setErrors] = useState({});
   const [loginError, setLoginError] = useState("");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
@@ -18,6 +33,14 @@ export default function Login() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileError, setTurnstileError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  if (user) {
+    if (isAdminUser(user)) {
+      window.location.replace(ADMIN_DASHBOARD_URL);
+      return null;
+    }
+    return <Navigate to="/hives" replace />;
+  }
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -28,6 +51,7 @@ export default function Login() {
 
     const username = String(formData.get("username") || "").trim();
     const password = String(formData.get("password") || "");
+    const rememberMe = Boolean(formData.get("rememberMe"));
 
     const newErrors = {};
 
@@ -52,13 +76,19 @@ export default function Login() {
     setIsLoading(true);
 
     try {
-      // BACKEND PLACEHOLDER: loginRequest (services/mockApi.js) checks nothing
-      // yet. The real one should THROW an Error (with a message such as
-      // "Incorrect username or password.") when login fails.
-      await loginRequest({ username, password, turnstileToken });
+      const loggedInUser = await login({
+        username,
+        password,
+        rememberMe,
+        turnstileToken,
+      });
 
-      // BACKEND PLACEHOLDER: on success, save the logged-in user and go to
-      // "/hives" here.
+      if (isAdminUser(loggedInUser)) {
+        window.location.replace(ADMIN_DASHBOARD_URL);
+        return;
+      }
+
+      navigate("/hives", { replace: true });
     } catch (error) {
       setLoginError(
         error.message ||
@@ -183,7 +213,7 @@ export default function Login() {
                 Logging in...
               </>
             ) : (
-              "Log in →"
+              "Log in"
             )}
           </HiveButton>
         </form>

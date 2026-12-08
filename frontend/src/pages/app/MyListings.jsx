@@ -9,7 +9,7 @@ import MyListingCardSkeleton from "../../components/MyListingCardSkeleton";
 import PageHeader from "../../components/PageHeader";
 import { useSession } from "../../context/session";
 import useAsyncData from "../../hooks/useAsyncData";
-import { fetchMyListings, updateListingStatus } from "../../services/mockApi";
+import { fetchMyListings, updateListingStatus } from "../../services/api";
 import { playButtonSound } from "../../utils/buttonSound";
 
 export default function MyListings() {

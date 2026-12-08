@@ -11,7 +11,7 @@ import PageHeader from "../../components/PageHeader";
 import { useBeestieProfile } from "../../context/beestieProfile";
 import { useSession } from "../../context/session";
 import useAsyncData from "../../hooks/useAsyncData";
-import { fetchBeesties, saveBeestieProfile } from "../../services/mockApi";
+import { fetchBeesties, saveBeestieProfile } from "../../services/api";
 import {
   DEFAULT_BEESTIE_FILTERS,
   countActiveBeestieFilters,
@@ -206,11 +206,7 @@ function BeestieHub({ beesties, profile, notice, onEdit }) {
                     aria-hidden="true"
                     className="mt-0.5 shrink-0"
                   />
-                  <span>
-                    {notice} <span className="font-bold">Placeholder:</span>{" "}
-                    your profile is stored in this browser only until the
-                    backend is connected.
-                  </span>
+                  <span>{notice}</span>
                 </p>
               )}
 
@@ -267,9 +263,6 @@ export default function FindABeestie() {
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
 
-  // BACKEND PLACEHOLDER: fetchBeesties (services/mockApi.js) will become a
-  // real request. NOTE FOR THE BACKEND TEAM: the person's own profile still
-  // comes from context/BeestieProfileProvider.jsx (browser storage for now).
   const {
     data: beesties,
     error,
@@ -277,14 +270,12 @@ export default function FindABeestie() {
     retry,
   } = useAsyncData(fetchBeesties);
 
-  // If this throws, the form shows its own error message and stays open.
   async function handleSave(data) {
     const isFirstSetup = !profile;
 
-    // BACKEND PLACEHOLDER: saveBeestieProfile does not save anything yet.
-    await saveBeestieProfile(data);
+    const res = await saveBeestieProfile(data);
 
-    saveProfile(data);
+    saveProfile(res.profile || data);
     setEditing(false);
     setNotice(
       isFirstSetup
@@ -297,11 +288,9 @@ export default function FindABeestie() {
   const isSetupView = !isLoading && !error && (!profile || editing);
   const isHubView = !isLoading && !error && !isSetupView;
 
-  // 1. Waiting for the data
   if (isLoading) {
     content = <BeestiePageSkeleton />;
   } else if (error) {
-    // 2. The request failed (slow or no internet, server error)
     content = (
       <>
         <PageHeader
@@ -319,7 +308,6 @@ export default function FindABeestie() {
       </>
     );
   } else if (isSetupView) {
-    // 3. No profile yet (or editing): show the wide no-scroll 2-column setup form.
     content = (
       <>
         <PageHeader

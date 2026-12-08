@@ -7,13 +7,13 @@ import { useSession } from "../../context/session";
 import ErrorState from "../../components/ErrorState";
 import SettingsSkeleton from "../../components/SettingsSkeleton";
 import useAsyncData from "../../hooks/useAsyncData";
-import { fetchAccount, updateProfile } from "../../services/mockApi";
+import { fetchAccount, updateProfile } from "../../services/api";
 import { playButtonSound } from "../../utils/buttonSound";
 import LogoutConfirmModal from "../../components/LogoutConfirmModal";
 
 // NOTE FOR THE TEAM: the database column `user.sex` only allows Male, Female
-// and "Prefer not to say". "Non-binary/Other" would be rejected by the backend.
-const SEX_OPTIONS = ["Female", "Male", "Non-binary/Other", "Prefer not to say"];
+// and "Prefer not to say". "Non-binary/Other" maps to "Prefer not to say" on save.
+const SEX_OPTIONS = ["Female", "Male", "Non-binary/Other"];
 
 const labelClass = "font-manrope text-xs font-semibold text-[#423738] sm:text-sm";
 
@@ -90,7 +90,7 @@ function VerificationPanel({ user }) {
 }
 
 function SettingsForm({ user }) {
-  const { logout } = useSession();
+  const { setUser, logout } = useSession();
   const navigate = useNavigate();
 
   // "saved" is the last saved copy, used to know if anything changed.
@@ -144,16 +144,29 @@ function SettingsForm({ user }) {
     setStatus("saving");
 
     try {
-      // BACKEND PLACEHOLDER: this does not save anything yet, so the change
-      // is lost when you leave this page.
-      await updateProfile(next);
-      setSaved(next);
-      setFirstName(next.firstName);
-      setLastName(next.lastName);
+      const res = await updateProfile(next);
+      if (res.user) {
+        setUser(res.user);
+        setSaved({
+          firstName: res.user.firstName,
+          lastName: res.user.lastName,
+          sex: res.user.sex,
+        });
+        setFirstName(res.user.firstName);
+        setLastName(res.user.lastName);
+        setSex(res.user.sex);
+      } else {
+        setSaved(next);
+        setFirstName(next.firstName);
+        setLastName(next.lastName);
+      }
       setStatus("saved");
-    } catch {
+    } catch (error) {
       setStatus("idle");
-      setErrors({ form: "We could not save your changes. Please try again." });
+      setErrors({
+        form:
+          error.message || "We could not save your changes. Please try again.",
+      });
     }
   }
 
@@ -406,8 +419,6 @@ function SettingsForm({ user }) {
 export default function Settings() {
   const { user } = useSession();
 
-  // BACKEND PLACEHOLDER: fetchAccount (services/mockApi.js) will become a
-  // real request for the account details.
   const {
     data: account,
     error,
@@ -427,7 +438,6 @@ export default function Settings() {
       />
     );
   } else {
-    // key={account.id}: the form starts fresh if the (dev) user changes.
     inner = <SettingsForm key={account.id} user={account} />;
   }
 

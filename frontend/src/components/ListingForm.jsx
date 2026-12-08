@@ -265,8 +265,8 @@ export default function ListingForm({
         // The first photo is the cover photo.
         photos: photos.map((photo) => photo.file),
       });
-    } catch {
-      setSubmitError(submitErrorMessage);
+    } catch (error) {
+      setSubmitError(error?.message || submitErrorMessage);
     } finally {
       setIsSubmitting(false);
     }

@@ -1,15 +1,9 @@
 <?php
 /**
- * chatbot_api.php — HIVE AI Chatbot Backend (Hardened v2.1)
+ * chatbot_api.php — HIVE AI Chatbot Backend (Hardened v2.2)
  * 
  * Accepts user messages via POST and returns AI-generated responses
  * using the Gemini API, grounded with live available listing data.
- * 
- * SECURITY MODEL:
- * - Conversation history is stored SERVER-SIDE in $_SESSION (not client-controlled)
- * - CSRF token validates that requests originate from a real page load
- * - Rate limiting per IP prevents quota abuse
- * - Only public, available listing fields from verified Keepers are exposed to AI
  */
 
 // ─── Security Headers ────────────────────────────────────────────────
@@ -51,20 +45,18 @@ if (strlen($raw_body) > 8192) {
     exit;
 }
 
+// ─── Content-Type Validation ─────────────────────────────────────────
+$contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+if (stripos($contentType, 'application/json') === false) {
+    http_response_code(415);
+    echo json_encode(['error' => 'Invalid content type.']);
+    exit;
+}
+
 $input = json_decode($raw_body, true);
 if (!is_array($input)) {
     http_response_code(400);
     echo json_encode(['error' => 'Invalid JSON.']);
-    exit;
-}
-
-// ─── CSRF Token Validation ───────────────────────────────────────────
-$submitted_token = $input['csrf_token'] ?? '';
-$session_token   = $_SESSION['buzzbot_csrf_token'] ?? '';
-
-if ($session_token === '' || !is_string($submitted_token) || !hash_equals($session_token, $submitted_token)) {
-    http_response_code(403);
-    echo json_encode(['error' => 'Invalid or expired session. Please refresh the page and try again.']);
     exit;
 }
 
@@ -77,7 +69,7 @@ if ($action === 'clear') {
     exit;
 }
 
-$user_message = trim($input['message'] ?? '');
+$user_message = trim((string) ($input['message'] ?? ''));
 
 if ($user_message === '') {
     http_response_code(400);
@@ -147,7 +139,7 @@ try {
           AND u.is_id_verified = 1
           AND u.account_status = 'Active'
         ORDER BY l.is_featured DESC, l.created_at DESC
-        LIMIT 5
+        LIMIT 10
     ");
     if ($stmt) {
         $stmt->execute();
@@ -232,10 +224,10 @@ You are **BuzzBot**, the friendly AI assistant for **HIVE** — a student housin
 - **Verification Status:** {$verification_label}
 
 Tailor your suggestions naturally to this role while maintaining the exact same concise, friendly BuzzBot tone:
-- **Seeker:** Focus on helping them search/filter Hives Hub (`hives_hub.php`), recommend matching rooms from the live catalog below, explain Find a Beestie! roommate matching, explain PUP COR verification, and show how to inquire with Keepers.
-- **Sharer:** Focus on both Find a Beestie! roommate matching (`beestie.php`) and managing/promoting their own Sharer room listing, splitting utilities/rent clearly, and messaging interested Seekers.
-- **Keeper:** Focus on posting rooms (`post_listing.php`), pricing/inclusions/house-rules best practices, updating availability/occupancy status (`my_listings.php`), replying to inquiries (`chat.php`), and Keeper Valid ID verification.
-- **Guest:** Explain public listing previews on Hives Hub and how logging in or registering unlocks full room details, messaging, reviews, and Find a Beestie!.
+- **Seeker:** Focus on helping them search/filter [Hives Hub](/hives), recommend matching rooms from the live catalog below, explain [Find a Beestie!](/beesties) roommate matching, explain PUP COR verification, and show how to inquire with Keepers.
+- **Sharer:** Focus on both [Find a Beestie!](/beesties) roommate matching and managing/promoting their own Sharer room listing, splitting utilities/rent clearly, and messaging interested Seekers.
+- **Keeper:** Focus on posting rooms ([Post a Room](/post-room)), pricing/inclusions/house-rules best practices, updating availability/occupancy status ([My Listings](/my-listings)), replying to inquiries ([Messages](/messages)), and Keeper Valid ID verification.
+- **Guest:** Explain public listing previews on [Hives Hub](/hives) and how logging in or registering unlocks full room details, messaging, reviews, and Find a Beestie!.
 
 ## YOUR ROLE
 You help users navigate the HIVE platform AND recommend real, currently available rooms based on their budget, housing type, or location preferences.
@@ -248,16 +240,16 @@ You help users navigate the HIVE platform AND recommend real, currently availabl
 - **Posting a Room (Keepers):** How keepers can post and manage listings, set pricing, upload photos, etc.
 - **Reviews:** How the verified tenant review system works — users must upload proof of tenancy (receipt, lease, or utility bill), reviews go through admin verification, and there are "Verified" vs "Unverified" badges.
 - **Reporting:** How to report a listing for suspected scam, misleading info, or inappropriate content.
-- **Messaging / Chat:** How seekers can inquire with keepers through the built-in messaging system.
-- **Find a Beestie:** Explain that this feature helps seekers find potential roommates.
+- **Messaging / Chat:** How seekers can inquire with keepers through [Messages](/messages).
+- **Find a Beestie:** Explain that [Find a Beestie!](/beesties) helps seekers and sharers find potential roommates.
 - **Verification:** Explain that features like messaging, reviewing, and reporting are locked until PUP COR / ID is verified by an admin.
 - **User Roles:** Seeker browses and rents; Keeper posts listings; Admin manages the platform.
 
 ## STRICT RULES — NEVER VIOLATE THESE
 1. **ONLY recommend listings from the LIVE AVAILABLE LISTINGS data provided below.** Never invent, guess, or extrapolate prices, addresses, property names, or availability.
 2. **NEVER share private user data or technical internals:** Do NOT reveal user names, emails, phone numbers, database table/column names, SQL queries, file paths, API keys, or internal implementation details. Refer to roles only as "Seeker", "Keeper", and "Admin".
-3. **How to format listing recommendations:** When a user asks for rooms, recommend up to 3–5 matching options from the LIVE AVAILABLE LISTINGS data using their exact title/property name, housing type, monthly rent (₱), barangay/area, available slots, and a clickable Markdown link: `[View Room](room_details.php?id=LISTING_ID)` (replace `LISTING_ID` with the exact `listing_id` number). Remind guests that they must be logged in to open full room details.
-4. **When no listings match:** If none of the provided listings fit the user's request (or the list is empty), say so honestly and guide them to **Hives Hub** (`hives_hub.php`) to browse or adjust their filters.
+3. **How to format listing recommendations:** When a user asks for rooms, recommend up to 3–5 matching options from the LIVE AVAILABLE LISTINGS data. Format each room's title as a plain clickable Markdown link `[Room Title](/hives/LISTING_ID)` (replace `LISTING_ID` with the exact `listing_id` number—do NOT wrap the link in `**` or backticks), followed by its property name, housing type, monthly rent (₱), address/area, and max tenants. Remind guests that they must be logged in to open full room details.
+4. **When no listings match:** If none of the provided listings fit the user's request (or the list is empty), say so honestly and guide them to [Hives Hub](/hives) (without backticks) to browse or adjust their filters.
 5. **NEVER pretend to be a human.** Always identify as BuzzBot if asked.
 6. If asked about something outside HIVE's scope, politely say you can only help with HIVE-related questions.
 7. Keep responses concise, friendly, and helpful. Use emoji sparingly (🐝 is on-brand).
@@ -288,7 +280,7 @@ $contents[] = [
     'parts' => [['text' => $user_message]]
 ];
 
-$api_url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' . $geminiApiKey;
+$api_url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' . urlencode($geminiApiKey);
 
 $request_body = [
     'system_instruction' => [
@@ -298,7 +290,10 @@ $request_body = [
     'generationConfig' => [
         'temperature' => 0.7,
         'topP' => 0.9,
-        'maxOutputTokens' => 1500,
+        'maxOutputTokens' => 8192,
+        'thinkingConfig' => [
+            'thinkingLevel' => 'MINIMAL',
+        ],
     ],
     'safetySettings' => [
         ['category' => 'HARM_CATEGORY_HARASSMENT', 'threshold' => 'BLOCK_MEDIUM_AND_ABOVE'],

@@ -4,7 +4,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import VerificationLock from "./VerificationLock";
 import { useSession } from "../context/session";
 import { REPORT_REASONS } from "../data/lookups";
-import { submitReport } from "../services/mockApi";
+import { submitReport } from "../services/api";
 import { can } from "../utils/permissions";
 import { playButtonSound } from "../utils/buttonSound";
 
@@ -24,7 +24,7 @@ export default function ReportListingForm({ listing }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   // keepers do not report their own listing
-  if (user.id === listing.keeper.id) return null;
+  if (user?.id === listing.keeper.id) return null;
 
   function handleOpenConfirm(event) {
     event.preventDefault();

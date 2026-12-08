@@ -50,10 +50,7 @@ function App() {
           </Route>
           <Route element={<RoleRoute itemKey="my-listings" />}>
             <Route path="my-listings" element={<MyListings />} />
-            <Route
-              path="my-listings/:listingId/edit"
-              element={<EditListing />}
-            />
+            <Route path="my-listings/:listingId/edit" element={<EditListing />} />
           </Route>
         </Route>
 

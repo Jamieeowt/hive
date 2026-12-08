@@ -3,8 +3,9 @@ import { ChevronLeft, Send, Trash2, X } from "lucide-react";
 import hiveMascot from "../assets/hive-mascot.PNG";
 import { canUserAccess, findNavItem } from "../config/navItems";
 import { useSession } from "../context/session";
-import { clearBuzzBotChat, sendBuzzBotMessage } from "../services/mockApi";
+import { clearBuzzBotChat, sendBuzzBotMessage } from "../services/api";
 import { playButtonSound } from "../utils/buttonSound";
+import { Link } from "react-router-dom";
 
 // ----- Icon crop -----
 const ICON_ZOOM = 2.2;
@@ -111,6 +112,77 @@ function WelcomeContent({ persona, onQuickPrompt }) {
   );
 }
 
+function FormattedBotText({ text }) {
+  const tokenRegex =
+    /(\*\*\[[^\]]+\]\(\/[a-zA-Z0-9\-_/]+\)\*\*|\[[^\]]+\]\(\/[a-zA-Z0-9\-_/]+\)|\*\*[^*\n]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g;
+  const tokens = text.split(tokenRegex);
+
+  return (
+    <span className="whitespace-pre-wrap">
+      {tokens.map((part, idx) => {
+        // Bold link: **[Label](/path)**
+        const boldLinkMatch = part.match(
+          /^\*\*\[([^\]]+)\]\((\/[a-zA-Z0-9\-_/]+)\)\*\*$/
+        );
+        if (boldLinkMatch) {
+          return (
+            <Link
+              key={idx}
+              to={boldLinkMatch[2]}
+              className="font-bold text-[#B8750D] underline hover:text-[#70420F]"
+            >
+              {boldLinkMatch[1]}
+            </Link>
+          );
+        }
+
+        // Standard link: [Label](/path)
+        const linkMatch = part.match(
+          /^\[([^\]]+)\]\((\/[a-zA-Z0-9\-_/]+)\)$/
+        );
+        if (linkMatch) {
+          return (
+            <Link
+              key={idx}
+              to={linkMatch[2]}
+              className="font-bold text-[#B8750D] underline hover:text-[#70420F]"
+            >
+              {linkMatch[1]}
+            </Link>
+          );
+        }
+
+        // Bold: **text**
+        const boldMatch = part.match(/^\*\*([^*\n]+)\*\*$/);
+        if (boldMatch) {
+          return <strong key={idx}>{boldMatch[1]}</strong>;
+        }
+
+        // Italic: *text*
+        const italicMatch = part.match(/^\*([^*\n]+)\*$/);
+        if (italicMatch) {
+          return <em key={idx}>{italicMatch[1]}</em>;
+        }
+
+        // Inline code: `text`
+        const codeMatch = part.match(/^`([^`\n]+)`$/);
+        if (codeMatch) {
+          return (
+            <code
+              key={idx}
+              className="rounded bg-[#FFF0A6]/60 px-1 py-0.5 font-mono text-xs text-[#70420F]"
+            >
+              {codeMatch[1]}
+            </code>
+          );
+        }
+
+        return <span key={idx}>{part}</span>;
+      })}
+    </span>
+  );
+}
+
 function Bubble({ message, persona, onQuickPrompt }) {
   const isUser = message.role === "user";
 
@@ -125,8 +197,10 @@ function Bubble({ message, persona, onQuickPrompt }) {
       >
         {message.kind === "welcome" ? (
           <WelcomeContent persona={persona} onQuickPrompt={onQuickPrompt} />
-        ) : (
+        ) : isUser || message.isError ? (
           <span className="whitespace-pre-wrap">{message.text}</span>
+        ) : (
+          <FormattedBotText text={message.text} />
         )}
       </div>
     </div>
@@ -337,12 +411,6 @@ export default function BuzzBotWidget() {
               </div>
             )}
           </div>
-
-          {/* Preview notice */}
-          <p className="shrink-0 border-t border-[#D3AF85]/40 bg-[#FFF9E8] px-3 py-1.5 text-center font-manrope text-[11px] leading-4 text-[#8E5915]">
-            Preview mode: replies are placeholders until BuzzBot is connected.
-          </p>
-
           {/* Pinned Input Bar */}
           <form
             onSubmit={handleSubmit}

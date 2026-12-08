@@ -1,136 +1,187 @@
 <?php
-session_start();
-require_once 'db_connect.php';
-require_once 'r2_storage.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-// Restrict access strictly to Admin (user_code = 3)
-if (!isset($_SESSION['user_id']) || (int)$_SESSION['user_code'] !== 3) {
-    header("Location: login.php");
+require_once __DIR__ . '/db_connect.php';
+require_once __DIR__ . '/r2_storage.php';
+
+// Handle Admin Log Out directly so it works cleanly with the React SPA
+if (isset($_GET['logout'])) {
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(
+            session_name(),
+            '',
+            time() - 42000,
+            $params['path'],
+            $params['domain'],
+            $params['secure'],
+            $params['httponly']
+        );
+    }
+    session_destroy();
+    header('Location: /');
     exit();
 }
 
-$message = "";
-$error = "";
+// Restrict access strictly to Admin (user_code = 3)
+if (!isset($_SESSION['user_id']) || (int) $_SESSION['user_code'] !== 3) {
+    header('Location: /');
+    exit();
+}
+
+// Generate CSRF token for Admin POST forms
+if (empty($_SESSION['admin_csrf_token'])) {
+    $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
+}
+$admin_csrf_token = $_SESSION['admin_csrf_token'];
+
+// Resolve Admin display name safely even if session was initialized via api/login.php
+$admin_first_name = trim((string) ($_SESSION['first_name'] ?? ''));
+if ($admin_first_name === '') {
+    $name_stmt = $conn->prepare('SELECT first_name FROM user WHERE user_id = ? LIMIT 1');
+    if ($name_stmt) {
+        $uid = (int) $_SESSION['user_id'];
+        $name_stmt->bind_param('i', $uid);
+        $name_stmt->execute();
+        $name_row = $name_stmt->get_result()->fetch_assoc();
+        $name_stmt->close();
+        $admin_first_name = trim((string) ($name_row['first_name'] ?? 'Admin'));
+        $_SESSION['first_name'] = $admin_first_name;
+    } else {
+        $admin_first_name = 'Admin';
+    }
+}
+
+$message = '';
+$error   = '';
 
 // 1. HANDLE ADMIN POST ACTIONS
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
-    $action = $_POST['action'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $submitted_csrf = (string) ($_POST['csrf_token'] ?? '');
+    if (!hash_equals($admin_csrf_token, $submitted_csrf)) {
+        $error = 'Invalid or expired security token. Please refresh the page and try again.';
+    } else {
+        $action = $_POST['action'];
 
-    // A. Approve Seeker COR or Keeper ID
-    if ($action === 'approve_id' && isset($_POST['target_user_id'])) {
-        $target_id = (int) $_POST['target_user_id'];
-        $stmt = $conn->prepare("UPDATE user SET is_id_verified = 1, account_status = 'Active' WHERE user_id = ? AND user_code IN (1, 2)");
-        $stmt->bind_param("i", $target_id);
-        if ($stmt->execute()) {
-            $message = "User verification document approved successfully.";
-        }
-        $stmt->close();
-    }
-
-    // B. Reject Seeker COR or Keeper ID
-    elseif ($action === 'reject_id' && isset($_POST['target_user_id'])) {
-        $target_id = (int) $_POST['target_user_id'];
-
-        // Fetch existing R2 object key before clearing it from the database
-        $fetch_doc = $conn->prepare("SELECT id_document_url FROM user WHERE user_id = ? AND user_code IN (1, 2) LIMIT 1");
-        $fetch_doc->bind_param("i", $target_id);
-        $fetch_doc->execute();
-        $doc_row = $fetch_doc->get_result()->fetch_assoc();
-        $fetch_doc->close();
-
-        // Seekers remain Active in read-only mode and must re-upload; Keepers are suspended
-        $stmt = $conn->prepare("
-            UPDATE user 
-            SET is_id_verified = 0,
-                id_document_url = NULL,
-                account_status = CASE WHEN user_code = 2 THEN 'Suspended' ELSE 'Active' END
-            WHERE user_id = ? AND user_code IN (1, 2)
-        ");
-        $stmt->bind_param("i", $target_id);
-        if ($stmt->execute()) {
-            if (!empty($doc_row['id_document_url'])) {
-                deleteFromR2($doc_row['id_document_url']);
+        // A. Approve Seeker COR or Keeper ID
+        if ($action === 'approve_id' && isset($_POST['target_user_id'])) {
+            $target_id = (int) $_POST['target_user_id'];
+            $stmt = $conn->prepare("UPDATE user SET is_id_verified = 1, account_status = 'Active' WHERE user_id = ? AND user_code IN (1, 2)");
+            $stmt->bind_param('i', $target_id);
+            if ($stmt->execute()) {
+                $message = 'User verification document approved successfully.';
             }
-            $message = "Verification document rejected and removed from storage. User must re-submit a valid document.";
+            $stmt->close();
         }
-        $stmt->close();
-    }
 
-    // C. Resolve Listing Fraud Report
-    elseif ($action === 'resolve_report' && isset($_POST['report_id'], $_POST['resolution'])) {
-        $report_id        = (int) $_POST['report_id'];
-        $resolution       = $_POST['resolution']; // 'Confirmed Fraud' or 'Dismissed'
-        $listing_id       = (int) ($_POST['listing_id'] ?? 0);
-        $keeper_id        = (int) ($_POST['keeper_id'] ?? 0);
-        $admin_id         = (int) $_SESSION['user_id'];
-        $resolution_notes = trim($_POST['resolution_notes'] ?? "Resolved as {$resolution}");
+        // B. Reject Seeker COR or Keeper ID
+        elseif ($action === 'reject_id' && isset($_POST['target_user_id'])) {
+            $target_id = (int) $_POST['target_user_id'];
 
-        if (in_array($resolution, ['Confirmed Fraud', 'Dismissed'])) {
-            $conn->begin_transaction();
-            try {
-                $stmt = $conn->prepare("
-                    UPDATE report 
-                    SET status = ?, reviewed_by = ?, reviewed_at = NOW(), resolution_notes = ? 
-                    WHERE report_id = ?
-                ");
-                $stmt->bind_param("sisi", $resolution, $admin_id, $resolution_notes, $report_id);
-                $stmt->execute();
-                $stmt->close();
+            // Fetch existing R2 object key before clearing it from the database
+            $fetch_doc = $conn->prepare('SELECT id_document_url FROM user WHERE user_id = ? AND user_code IN (1, 2) LIMIT 1');
+            $fetch_doc->bind_param('i', $target_id);
+            $fetch_doc->execute();
+            $doc_row = $fetch_doc->get_result()->fetch_assoc();
+            $fetch_doc->close();
 
-                if ($resolution === 'Confirmed Fraud') {
-                    if ($listing_id > 0) {
-                        $stmt2 = $conn->prepare("UPDATE listing SET status = 'Taken Down' WHERE listing_id = ?");
-                        $stmt2->bind_param("i", $listing_id);
-                        $stmt2->execute();
-                        $stmt2->close();
-                    }
-                    if ($keeper_id > 0) {
-                        $stmt3 = $conn->prepare("UPDATE user SET account_status = 'Banned' WHERE user_id = ? AND user_code != 3");
-                        $stmt3->bind_param("i", $keeper_id);
-                        $stmt3->execute();
-                        $stmt3->close();
-                    }
+            // Seekers remain Active in read-only mode and must re-upload; Keepers are suspended
+            $stmt = $conn->prepare("
+                UPDATE user 
+                SET is_id_verified = 0,
+                    id_document_url = NULL,
+                    account_status = CASE WHEN user_code = 2 THEN 'Suspended' ELSE 'Active' END
+                WHERE user_id = ? AND user_code IN (1, 2)
+            ");
+            $stmt->bind_param('i', $target_id);
+            if ($stmt->execute()) {
+                if (!empty($doc_row['id_document_url'])) {
+                    deleteFromR2($doc_row['id_document_url']);
                 }
-
-                $conn->commit();
-                $message = ($resolution === 'Confirmed Fraud')
-                    ? "Report confirmed: Listing taken down and Keeper banned."
-                    : "Report marked as Dismissed.";
-            } catch (Exception $e) {
-                $conn->rollback();
-                $error = "Failed to process report: " . $e->getMessage();
-            }
-        }
-    }
-
-    // D. Update User Account Status (Active / Suspended / Banned)
-    elseif ($action === 'update_user_status' && isset($_POST['target_user_id'], $_POST['new_status'])) {
-        $target_id  = (int) $_POST['target_user_id'];
-        $new_status = $_POST['new_status'];
-
-        if (in_array($new_status, ['Active', 'Suspended', 'Banned'])) {
-            $stmt = $conn->prepare("UPDATE user SET account_status = ? WHERE user_id = ? AND user_code != 3");
-            $stmt->bind_param("si", $new_status, $target_id);
-            if ($stmt->execute()) {
-                $message = "User account status updated to {$new_status}.";
+                $message = 'Verification document rejected and removed from storage. User must re-submit a valid document.';
             }
             $stmt->close();
         }
-    }
 
-    // E. Moderate Tenant Review Proof
-    elseif ($action === 'moderate_review' && isset($_POST['review_id'], $_POST['decision'])) {
-        $review_id = (int) $_POST['review_id'];
-        $decision  = $_POST['decision']; // 'Verified' or 'Unverified'
+        // C. Resolve Listing Fraud Report
+        elseif ($action === 'resolve_report' && isset($_POST['report_id'], $_POST['resolution'])) {
+            $report_id        = (int) $_POST['report_id'];
+            $resolution       = $_POST['resolution']; // 'Confirmed Fraud' or 'Dismissed'
+            $listing_id       = (int) ($_POST['listing_id'] ?? 0);
+            $keeper_id        = (int) ($_POST['keeper_id'] ?? 0);
+            $admin_id         = (int) $_SESSION['user_id'];
+            $resolution_notes = trim($_POST['resolution_notes'] ?? "Resolved as {$resolution}");
 
-        if (in_array($decision, ['Verified', 'Unverified'])) {
-            $is_verified = ($decision === 'Verified') ? 1 : 0;
-            $stmt = $conn->prepare("UPDATE review SET is_verified_tenant = ?, verification_status = ? WHERE review_id = ?");
-            $stmt->bind_param("isi", $is_verified, $decision, $review_id);
-            if ($stmt->execute()) {
-                $message = "Review #{$review_id} marked as {$decision}.";
+            if (in_array($resolution, ['Confirmed Fraud', 'Dismissed'], true)) {
+                $conn->begin_transaction();
+                try {
+                    $stmt = $conn->prepare('
+                        UPDATE report 
+                        SET status = ?, reviewed_by = ?, reviewed_at = NOW(), resolution_notes = ? 
+                        WHERE report_id = ?
+                    ');
+                    $stmt->bind_param('sisi', $resolution, $admin_id, $resolution_notes, $report_id);
+                    $stmt->execute();
+                    $stmt->close();
+
+                    if ($resolution === 'Confirmed Fraud') {
+                        if ($listing_id > 0) {
+                            $stmt2 = $conn->prepare("UPDATE listing SET status = 'Taken Down' WHERE listing_id = ?");
+                            $stmt2->bind_param('i', $listing_id);
+                            $stmt2->execute();
+                            $stmt2->close();
+                        }
+                        if ($keeper_id > 0) {
+                            $stmt3 = $conn->prepare("UPDATE user SET account_status = 'Banned' WHERE user_id = ? AND user_code != 3");
+                            $stmt3->bind_param('i', $keeper_id);
+                            $stmt3->execute();
+                            $stmt3->close();
+                        }
+                    }
+
+                    $conn->commit();
+                    $message = ($resolution === 'Confirmed Fraud')
+                        ? 'Report confirmed: Listing taken down and Keeper banned.'
+                        : 'Report marked as Dismissed.';
+                } catch (Exception $e) {
+                    $conn->rollback();
+                    $error = 'Failed to process report: ' . $e->getMessage();
+                }
             }
-            $stmt->close();
+        }
+
+        // D. Update User Account Status (Active / Suspended / Banned)
+        elseif ($action === 'update_user_status' && isset($_POST['target_user_id'], $_POST['new_status'])) {
+            $target_id  = (int) $_POST['target_user_id'];
+            $new_status = $_POST['new_status'];
+
+            if (in_array($new_status, ['Active', 'Suspended', 'Banned'], true)) {
+                $stmt = $conn->prepare('UPDATE user SET account_status = ? WHERE user_id = ? AND user_code != 3');
+                $stmt->bind_param('si', $new_status, $target_id);
+                if ($stmt->execute()) {
+                    $message = "User account status updated to {$new_status}.";
+                }
+                $stmt->close();
+            }
+        }
+
+        // E. Moderate Tenant Review Proof
+        elseif ($action === 'moderate_review' && isset($_POST['review_id'], $_POST['decision'])) {
+            $review_id = (int) $_POST['review_id'];
+            $decision  = $_POST['decision']; // 'Verified' or 'Unverified'
+
+            if (in_array($decision, ['Verified', 'Unverified'], true)) {
+                $is_verified = ($decision === 'Verified') ? 1 : 0;
+                $stmt = $conn->prepare('UPDATE review SET is_verified_tenant = ?, verification_status = ? WHERE review_id = ?');
+                $stmt->bind_param('isi', $is_verified, $decision, $review_id);
+                if ($stmt->execute()) {
+                    $message = "Review #{$review_id} marked as {$decision}.";
+                }
+                $stmt->close();
+            }
         }
     }
 }
@@ -178,13 +229,13 @@ $reports = $conn->query("
 ")->fetch_all(MYSQLI_ASSOC);
 
 // 5. FETCH ALL NON-ADMIN USERS FOR ACCOUNT MODERATION
-$all_users = $conn->query("
+$all_users = $conn->query('
     SELECT u.user_id, u.username, u.email, u.first_name, u.last_name, u.is_id_verified, u.account_status, ut.user_type
     FROM user u
     JOIN user_type ut ON u.user_code = ut.user_code
     WHERE u.user_code != 3
     ORDER BY u.user_id DESC
-")->fetch_all(MYSQLI_ASSOC);
+')->fetch_all(MYSQLI_ASSOC);
 
 $pending_reviews = $conn->query("
     SELECT 
@@ -238,11 +289,11 @@ $pending_reviews = $conn->query("
 <body>
 
 <div class="topbar">
-    <div><strong>HIVE ADMIN</strong> — Moderation & Verification Panel</div>
+    <div><strong>HIVE ADMIN</strong> — Moderation &amp; Verification Panel</div>
     <div>
-        <span>Logged in as <?= htmlspecialchars($_SESSION['first_name']) ?></span>
-        <a href="hives_hub.php">View Public Hub</a>
-        <a href="logout.php">Log Out</a>
+        <span>Logged in as <?= htmlspecialchars($admin_first_name) ?></span>
+        <a href="/hives">View Public Hub</a>
+        <a href="?logout=1">Log Out</a>
     </div>
 </div>
 
@@ -253,19 +304,19 @@ $pending_reviews = $conn->query("
 <div class="stats-grid">
     <div class="stat-card">
         <h4>Active Users</h4>
-        <div class="num"><?= (int)$stats['active_users'] ?></div>
+        <div class="num"><?= (int) $stats['active_users'] ?></div>
     </div>
     <div class="stat-card">
         <h4>Pending Verifications</h4>
-        <div class="num" style="color:#d97706;"><?= (int)$stats['pending_ids'] ?></div>
+        <div class="num" style="color:#d97706;"><?= (int) $stats['pending_ids'] ?></div>
     </div>
     <div class="stat-card">
         <h4>Available Listings</h4>
-        <div class="num" style="color:#059669;"><?= (int)$stats['active_listings'] ?></div>
+        <div class="num" style="color:#059669;"><?= (int) $stats['active_listings'] ?></div>
     </div>
     <div class="stat-card">
         <h4>Pending Reports</h4>
-        <div class="num" style="color:#dc2626;"><?= (int)$stats['pending_reports'] ?></div>
+        <div class="num" style="color:#dc2626;"><?= (int) $stats['pending_reports'] ?></div>
     </div>
 </div>
 
@@ -291,11 +342,11 @@ $pending_reviews = $conn->query("
             <tbody>
                 <?php foreach ($pending_verifications as $u): ?>
                     <?php
-                        $is_seeker = ((int)$u['user_code'] === 1);
+                        $is_seeker = ((int) $u['user_code'] === 1);
                         $signed_id_url = getR2SignedUrl($u['id_document_url'], '+15 minutes');
                     ?>
                     <tr>
-                        <td>#<?= $u['user_id'] ?></td>
+                        <td>#<?= (int) $u['user_id'] ?></td>
                         <td>
                             <span class="badge <?= $is_seeker ? 'bg-blue' : 'bg-yellow' ?>">
                                 <?= $is_seeker ? 'Seeker' : 'Keeper' ?>
@@ -306,7 +357,7 @@ $pending_reviews = $conn->query("
                         <td><?= htmlspecialchars($u['id_type'] ?? 'N/A') ?></td>
                         <td>
                             <?php if ($signed_id_url): ?>
-                                <a href="<?= htmlspecialchars($signed_id_url) ?>" target="_blank">
+                                <a href="<?= htmlspecialchars($signed_id_url) ?>" target="_blank" rel="noopener noreferrer">
                                     <?= $is_seeker ? 'View PUP COR' : 'View ID File' ?>
                                 </a>
                             <?php else: ?>
@@ -316,13 +367,15 @@ $pending_reviews = $conn->query("
                         <td><span class="badge bg-yellow"><?= htmlspecialchars($u['account_status']) ?></span></td>
                         <td>
                             <form method="POST" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($admin_csrf_token) ?>">
                                 <input type="hidden" name="action" value="approve_id">
-                                <input type="hidden" name="target_user_id" value="<?= $u['user_id'] ?>">
+                                <input type="hidden" name="target_user_id" value="<?= (int) $u['user_id'] ?>">
                                 <button type="submit" class="btn btn-approve">Approve</button>
                             </form>
                             <form method="POST" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($admin_csrf_token) ?>">
                                 <input type="hidden" name="action" value="reject_id">
-                                <input type="hidden" name="target_user_id" value="<?= $u['user_id'] ?>">
+                                <input type="hidden" name="target_user_id" value="<?= (int) $u['user_id'] ?>">
                                 <button type="submit" class="btn btn-reject">Reject</button>
                             </form>
                         </td>
@@ -345,7 +398,7 @@ $pending_reviews = $conn->query("
                     <th>Review ID</th>
                     <th>Listing</th>
                     <th>Reviewer</th>
-                    <th>Rating & Comment</th>
+                    <th>Rating &amp; Comment</th>
                     <th>Tenancy Proof</th>
                     <th>Decision</th>
                 </tr>
@@ -358,33 +411,35 @@ $pending_reviews = $conn->query("
                             : null;
                     ?>
                     <tr>
-                        <td>#<?= $rev['review_id'] ?></td>
+                        <td>#<?= (int) $rev['review_id'] ?></td>
                         <td><?= htmlspecialchars($rev['listing_title']) ?></td>
                         <td>
                             <?= htmlspecialchars($rev['first_name'] . ' ' . $rev['last_name']) ?><br>
                             <small>(<?= htmlspecialchars($rev['tenant_status']) ?> Tenant)</small>
                         </td>
                         <td>
-                            <strong><?= (int)$rev['rating'] ?> ★</strong><br>
+                            <strong><?= (int) $rev['rating'] ?> ★</strong><br>
                             <small><?= htmlspecialchars($rev['comment']) ?></small>
                         </td>
                         <td>
                             <?php if ($signed_proof_url): ?>
-                                <a href="<?= htmlspecialchars($signed_proof_url) ?>" target="_blank">View Proof Photo</a>
+                                <a href="<?= htmlspecialchars($signed_proof_url) ?>" target="_blank" rel="noopener noreferrer">View Proof Photo</a>
                             <?php else: ?>
                                 <span style="color:#9ca3af;">No proof attached</span>
                             <?php endif; ?>
                         </td>
                         <td>
                             <form method="POST" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($admin_csrf_token) ?>">
                                 <input type="hidden" name="action" value="moderate_review">
-                                <input type="hidden" name="review_id" value="<?= $rev['review_id'] ?>">
+                                <input type="hidden" name="review_id" value="<?= (int) $rev['review_id'] ?>">
                                 <input type="hidden" name="decision" value="Verified">
                                 <button type="submit" class="btn btn-approve">Accept as Verified</button>
                             </form>
                             <form method="POST" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($admin_csrf_token) ?>">
                                 <input type="hidden" name="action" value="moderate_review">
-                                <input type="hidden" name="review_id" value="<?= $rev['review_id'] ?>">
+                                <input type="hidden" name="review_id" value="<?= (int) $rev['review_id'] ?>">
                                 <input type="hidden" name="decision" value="Unverified">
                                 <button type="submit" class="btn btn-neutral">Mark Unverified</button>
                             </form>
@@ -409,7 +464,7 @@ $pending_reviews = $conn->query("
                     <th>Reported Listing</th>
                     <th>Keeper</th>
                     <th>Reporter</th>
-                    <th>Reason & Details</th>
+                    <th>Reason &amp; Details</th>
                     <th>Status</th>
                     <th>Moderation</th>
                 </tr>
@@ -417,7 +472,7 @@ $pending_reviews = $conn->query("
             <tbody>
                 <?php foreach ($reports as $rep): ?>
                     <tr>
-                        <td>#<?= $rep['report_id'] ?></td>
+                        <td>#<?= (int) $rep['report_id'] ?></td>
                         <td>
                             <strong><?= htmlspecialchars($rep['listing_title']) ?></strong><br>
                             <small>Listing Status: <?= htmlspecialchars($rep['listing_status']) ?></small>
@@ -439,16 +494,18 @@ $pending_reviews = $conn->query("
                         <td>
                             <?php if ($rep['report_status'] === 'Pending'): ?>
                                 <form method="POST" style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($admin_csrf_token) ?>">
                                     <input type="hidden" name="action" value="resolve_report">
-                                    <input type="hidden" name="report_id" value="<?= $rep['report_id'] ?>">
-                                    <input type="hidden" name="listing_id" value="<?= $rep['listing_id'] ?>">
-                                    <input type="hidden" name="keeper_id" value="<?= $rep['keeper_id'] ?>">
+                                    <input type="hidden" name="report_id" value="<?= (int) $rep['report_id'] ?>">
+                                    <input type="hidden" name="listing_id" value="<?= (int) $rep['listing_id'] ?>">
+                                    <input type="hidden" name="keeper_id" value="<?= (int) $rep['keeper_id'] ?>">
                                     <input type="hidden" name="resolution" value="Confirmed Fraud">
                                     <button type="submit" class="btn btn-ban" onclick="return confirm('Confirm fraud? This will take down the listing and ban the Keeper.');">Confirm Fraud</button>
                                 </form>
                                 <form method="POST" style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($admin_csrf_token) ?>">
                                     <input type="hidden" name="action" value="resolve_report">
-                                    <input type="hidden" name="report_id" value="<?= $rep['report_id'] ?>">
+                                    <input type="hidden" name="report_id" value="<?= (int) $rep['report_id'] ?>">
                                     <input type="hidden" name="resolution" value="Dismissed">
                                     <button type="submit" class="btn btn-neutral">Dismiss</button>
                                 </form>
@@ -481,7 +538,7 @@ $pending_reviews = $conn->query("
         <tbody>
             <?php foreach ($all_users as $u): ?>
                 <tr>
-                    <td>#<?= $u['user_id'] ?></td>
+                    <td>#<?= (int) $u['user_id'] ?></td>
                     <td><?= htmlspecialchars($u['first_name'] . ' ' . $u['last_name']) ?></td>
                     <td><?= htmlspecialchars($u['username']) ?></td>
                     <td><?= htmlspecialchars($u['user_type']) ?></td>
@@ -498,8 +555,9 @@ $pending_reviews = $conn->query("
                     </td>
                     <td>
                         <form method="POST" style="display:flex; gap:6px;">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($admin_csrf_token) ?>">
                             <input type="hidden" name="action" value="update_user_status">
-                            <input type="hidden" name="target_user_id" value="<?= $u['user_id'] ?>">
+                            <input type="hidden" name="target_user_id" value="<?= (int) $u['user_id'] ?>">
                             <select name="new_status" style="padding:4px;">
                                 <option value="Active" <?= $u['account_status'] === 'Active' ? 'selected' : '' ?>>Active</option>
                                 <option value="Suspended" <?= $u['account_status'] === 'Suspended' ? 'selected' : '' ?>>Suspended</option>

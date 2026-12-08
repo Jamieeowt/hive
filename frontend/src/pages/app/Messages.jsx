@@ -6,7 +6,7 @@ import ConversationList from "../../components/ConversationList";
 import { findNavItem, canUserAccess } from "../../config/navItems";
 import { useSession } from "../../context/session";
 import { useMessages } from "../../context/messages";
-import { startConversation } from "../../services/mockApi";
+import { startConversation } from "../../services/api";
 import { countUnread, sortThreads } from "../../utils/conversationHelpers";
 
 // "Laptop or bigger" screen (same breakpoint as Tailwind's "lg").
@@ -78,35 +78,14 @@ export default function Messages() {
         setSelection({ userId: user.id, threadId: existingThread.id });
       });
     } else {
-      const newThread = {
-        id: `local-beestie-${beestie.userId}`,
-        listingId: null,
-        participantIds: [user.id, beestie.userId],
-        participants: [
-          {
-            id: user.id,
-            name: user.name ?? user.username ?? "You",
-            role: user.role,
-            isVerified: user.isVerified,
-            avatarKey: user.avatarKey ?? null,
-          },
-          {
-            id: beestie.userId,
-            name: beestie.displayName,
-            role: beestie.role,
-            isVerified: beestie.isVerified,
-            avatarKey: beestie.avatarKey,
-          },
-        ],
-        createdAt: new Date().toISOString(),
-        messages: [],
-      };
-
-      addLocalThread(newThread);
-      startConversation({ otherUserId: beestie.userId });
-      Promise.resolve().then(() => {
-        setSelection({ userId: user.id, threadId: newThread.id });
-      });
+      startConversation({ otherUserId: beestie.userId })
+        .then((res) => {
+          if (res.thread) {
+            addLocalThread(res.thread);
+            setSelection({ userId: user.id, threadId: res.thread.id });
+          }
+        })
+        .catch(() => {});
     }
 
     navigate(location.pathname, {
@@ -120,11 +99,6 @@ export default function Messages() {
     isLoading,
     threads,
     user.id,
-    user.name,
-    user.username,
-    user.role,
-    user.isVerified,
-    user.avatarKey,
     markAsRead,
     addLocalThread,
   ]);

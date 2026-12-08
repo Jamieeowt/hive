@@ -4,7 +4,7 @@ import AuthLayout from "../../components/AuthLayout";
 import AuthInput from "../../components/AuthInput";
 import HiveButton from "../../components/HiveButton";
 import { playButtonSound } from "../../utils/buttonSound";
-import { signupRequest } from "../../services/mockApi";
+import { signupRequest } from "../../services/api";
 import TermsModal from "../../components/TermsModal";
 import TurnstileWidget from "../../components/TurnstileWidget";
 import { Upload, LoaderCircle } from "lucide-react";
@@ -175,18 +175,19 @@ export default function Signup() {
       // BACKEND PLACEHOLDER: signupRequest (services/mockApi.js) saves nothing
       // yet. The real one should THROW an Error (with a message such as
       // "That username is already taken.") when signup fails.
-      await signupRequest({
-        accountType,
-        firstName,
-        lastName,
-        username,
-        email,
-        contactNo,
-        sex,
-        password,
-        validIdType,
-        document: accountType === "seeker" ? corFile : idFile,
-      });
+    await signupRequest({
+      accountType,
+      firstName,
+      lastName,
+      username,
+      email,
+      contactNo,
+      sex,
+      password,
+      validIdType,
+      turnstileToken,
+      document: accountType === "seeker" ? corFile : idFile,
+    });
 
       setShowSuccess(true);
     } catch (error) {
@@ -222,7 +223,7 @@ export default function Signup() {
               href="mailto:hive1N.pup@gmail.com"
               className="font-semibold transition-colors hover:text-[#E59312] hover:underline"
             >
-              hive1N.pup@gmail.com
+              hive.pup@gmail.com
             </a>
 
             <span aria-hidden="true">•</span>
@@ -318,7 +319,6 @@ export default function Signup() {
                 <option value="Female">Female</option>
                 <option value="Male">Male</option>
                 <option value="Non-binary/Other">Non-binary/Other</option>
-                <option value="Prefer not to say">Prefer not to say</option>
               </select>
 
               {errors.sex && (
@@ -714,7 +714,7 @@ export default function Signup() {
                     Creating account...
                   </>
                 ) : (
-                  "Create Account →"
+                  "Create Account"
                 )}
               </HiveButton>
             </div>
@@ -767,7 +767,6 @@ export default function Signup() {
               className="mt-6"
             >
               Log in here
-              <span className="text-xl">→</span>
             </HiveButton>
           </div>
         </div>
