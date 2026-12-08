@@ -9,6 +9,18 @@ All notable features, fixes, and architectural updates for **Hive** are document
 
 ---
 
+## [6.0.0] - 2026-12-08
+
+### Added
+- **Admin Dashboard (`frontend/src/pages/app/AdminDashboard.jsx`, `api/admin.php`):** Integrated the React Admin UI with live MySQL queries and CSRF-protected moderation actions (Seeker COR & Keeper ID approval/rejection with R2 cleanup, tenant review proof verification, fraud report resolution, and user account status management).
+- **Admin Route Guard (`frontend/src/App.jsx`):** Added `AdminRoute` with `Suspense` fallback to restrict `/admin` strictly to administrator accounts (`user_code = 3`).
+- **Listing Fraud Reporting (`api/reports.php`):** Added backend endpoint to validate verified reporters, prevent self-reporting and duplicate pending reports, and record listing fraud reports for admin review.
+- **Apache SPA Routing (`.htaccess`, `frontend/public/.htaccess`):** Added rewrite rules to serve `/api/*` endpoints directly and route SPA paths (`/admin`, `/hives`, etc.) to `index.html`.
+
+### Changed
+- **Admin Authentication Redirect (`frontend/src/pages/auth/Login.jsx`):** Updated login navigation to direct administrator accounts straight to `/admin` upon sign-in and allowed direct access to `/` for account switching.
+- **Report Submission Feedback (`frontend/src/components/ReportListingForm.jsx`):** Surfaced specific backend validation and duplicate-report error messages in the listing report card.
+
 ## [5.2.0] - 2026-12-04
 
 ### Added
