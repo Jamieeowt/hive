@@ -26,19 +26,6 @@ export const NAV_ITEMS = [
     to: "/hives",
     roles: ["guest", "seeker", "keeper", "admin"],
   },
-
-  {
-    key: "hives",
-    label: "Hives Hub",
-    to: "/hives",
-    roles: ["guest", "seeker", "keeper", "admin"],
-  },
-  {
-    key: "map",
-    label: "Hive Map",
-    to: "/map",
-    roles: ["guest", "seeker", "keeper", "admin"],
-  },
   {
     key: "beesties",
     label: "Find a Beestie!",

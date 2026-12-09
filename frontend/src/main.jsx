@@ -7,9 +7,12 @@ import BeestieProfileProvider from "./context/BeestieProfileProvider";
 import MessagesProvider from "./context/MessagesProvider";
 import "./index.css";
 
+// "" in dev (npm run dev), "/hive/app" in the production build
+const basename = import.meta.env.BASE_URL.replace(/\/$/, "");
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <SessionProvider>
         <BeestieProfileProvider>
           <MessagesProvider>
