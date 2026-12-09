@@ -3,8 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { MapPin, ArrowRight, Sparkles } from "lucide-react";
+import { setWorkerUrl } from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { playButtonSound } from "../../utils/buttonSound";
 
+setWorkerUrl(workerUrl);
 // Set `isBuilding: true` to clone & highlight the real 3D building footprint at `coords`.
 // Set `isBuilding: false` for street/area markers so they use a generous invisible hover zone without 3D boxes.
 const HIGHLIGHTED_BUILDINGS = [

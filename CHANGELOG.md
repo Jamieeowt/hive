@@ -2,7 +2,9 @@
 
 All features, fixes, and architectural updates for **Hive** are documented in this file.
 
-## [Unreleased] - 2026-12-09
+## [Unreleased]
+
+## [7.0.0] - 2026-12-08
 
 ### Added
 - **3D Area Map (`/map`):** Interactive MapLibre GL JS 3D campus and neighborhood map covering 7 Sta. Mesa dormitories and street zones (`El Pueblo Manila`, `Maui Oasis`, `Covent Garden`, `Silk Residences`, `Futura Centro`, `Anonas St.`, and `Teresa St.`) with 3D building extrusion highlights, hover street zones, and a floating amenities preview modal.
