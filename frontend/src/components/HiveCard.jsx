@@ -1,5 +1,6 @@
+
 import { Link } from "react-router-dom";
-import { MapPin, Star, TriangleAlert } from "lucide-react";
+import { MapPin, Star, TriangleAlert, Lock } from "lucide-react";
 import HiveButton from "./HiveButton";
 import ListingImage from "./ListingImage";
 import Tag from "./Tag";
@@ -11,7 +12,8 @@ import { playButtonSound } from "../utils/buttonSound";
 //
 // To change how tall the picture is, edit "aspect-[2/1]" below
 // (a smaller second number = a taller picture, e.g. aspect-[16/9]).
-export default function HiveCard({ listing }) {
+
+export default function HiveCard({ listing, isGuest = false }) {
   const { property, rating, keeper } = listing;
   const titleId = `hive-card-title-${listing.id}`;
 
@@ -31,7 +33,9 @@ export default function HiveCard({ listing }) {
           <Tag tone={listing.purpose === "Sharer" ? "honey" : "brown"}>
             {listing.purpose}
           </Tag>
+
           <Tag tone="beige">{property.housingType}</Tag>
+
           {keeper.isVerified ? (
             <Tag tone="green">Verified Keeper</Tag>
           ) : (
@@ -51,6 +55,7 @@ export default function HiveCard({ listing }) {
 
         <p className="flex items-start gap-1.5 font-manrope text-xs leading-5 text-[#5A5248]">
           <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+
           <span className="line-clamp-2">
             {property.name} — {property.address}
           </span>
@@ -59,6 +64,7 @@ export default function HiveCard({ listing }) {
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <p className="font-barlow text-xl font-extrabold text-[#C46F00]">
             {formatPesoWhole(listing.monthlyRent)}{" "}
+
             <span className="font-manrope text-xs font-medium text-[#5A5248]">
               / mo
             </span>
@@ -72,10 +78,12 @@ export default function HiveCard({ listing }) {
                   aria-hidden="true"
                   className="fill-[#F4B315] text-[#F4B315]"
                 />
+
                 <span>
                   <span className="font-bold text-[#1A141A]">
                     {rating.average.toFixed(1)}
                   </span>{" "}
+
                   ({rating.count} {rating.count === 1 ? "review" : "reviews"})
                 </span>
               </>
@@ -85,16 +93,29 @@ export default function HiveCard({ listing }) {
           </p>
         </div>
 
+        {/* Guest Access Restriction */}
         <div className="mt-auto pt-1">
-          <HiveButton
-            as={Link}
-            to={`/hives/${listing.id}`}
-            onClick={playButtonSound}
-            marginTop={false}
-          >
-            View Room Details
-            <span className="sr-only"> for {listing.title}</span>
-          </HiveButton>
+          {isGuest ? (
+            <Link
+              to={`/hives/${listing.id}`}
+              onClick={playButtonSound}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#D3AF85] bg-[#FFF3D0] px-4 py-3 text-center font-manrope text-sm font-bold text-[#8E5915] transition-colors hover:bg-[#FCE8B5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915]"
+            >
+              <Lock size={16} aria-hidden="true" />
+              View Room Details
+              <span className="sr-only"> for {listing.title}</span>
+            </Link>
+          ) : (
+            <HiveButton
+              as={Link}
+              to={`/hives/${listing.id}`}
+              onClick={playButtonSound}
+              marginTop={false}
+            >
+              View Room Details
+              <span className="sr-only"> for {listing.title}</span>
+            </HiveButton>
+          )}
         </div>
       </div>
     </article>

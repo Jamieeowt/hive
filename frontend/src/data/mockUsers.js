@@ -1,8 +1,23 @@
+
 // TEMPORARY MOCK DATA (Phase 1)
 // These fake users stand in for the real logged-in user until the backend
 // login is connected. Nothing here is real account data.
 
 export const MOCK_USERS = {
+  guest: {
+    id: "mock-guest",
+    username: "Guest",
+    email: "",
+    firstName: "Guest",
+    lastName: "",
+    contactNo: "",
+    sex: "",
+    role: "guest",
+    isVerified: false,
+    hasUploadedDocument: false,
+    hasSharerListing: false,
+  },
+
   seeker: {
     id: "mock-seeker-1",
     username: "test1",
@@ -11,15 +26,13 @@ export const MOCK_USERS = {
     lastName: "1",
     contactNo: "",
     sex: "Female",
-    role: "seeker", // "seeker" | "keeper"
+    role: "seeker",
     isVerified: true,
     hasUploadedDocument: true,
-    // Only meaningful for keepers. Later this will be worked out from the
-    // keeper's posted listings (a listing with purpose "Sharer").
     hasSharerListing: false,
   },
 
-  // A Seeker whose COR is still waiting for admin review (to test locked features).
+  // Seeker waiting for admin verification.
   seekerUnverified: {
     id: "mock-seeker-2",
     username: "newseeker",
@@ -57,7 +70,7 @@ export const MOCK_USERS = {
     contactNo: "09123456783",
     sex: "Female",
     role: "keeper",
-    isVerified: false, // valid ID not approved yet
+    isVerified: false,
     hasSharerListing: false,
   },
 
@@ -74,14 +87,31 @@ export const MOCK_USERS = {
     hasUploadedDocument: true,
     hasSharerListing: true,
   },
+
+  // Temporary administrator account for frontend testing.
+  admin: {
+    id: "mock-admin-1",
+    username: "administrator",
+    email: "admin@example.com",
+    firstName: "Hive",
+    lastName: "Administrator",
+    contactNo: "",
+    sex: "",
+    role: "admin",
+    isVerified: true,
+    hasUploadedDocument: false,
+    hasSharerListing: false,
+  },
 };
 
 export const DEFAULT_MOCK_USER_KEY = "seeker";
 
 // Labels shown in the temporary dev role switcher.
 export const MOCK_USER_OPTIONS = [
+  { key: "guest", label: "Guest (not logged in)" },
   { key: "seeker", label: "Seeker" },
   { key: "seekerUnverified", label: "Seeker (not verified yet)" },
   { key: "keeperLessor", label: "Keeper (Lessor only)" },
   { key: "keeperSharer", label: "Keeper (has Sharer listing)" },
+  { key: "admin", label: "Administrator" },
 ];

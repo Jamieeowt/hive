@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import {
   X,
   LoaderCircle,
@@ -31,10 +31,36 @@ export default function ForgotPasswordModal({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const closeModal = useCallback(() => {
+    if (loading) return;
+
+    setStep(1);
+    setEmail("");
+    setOtp("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setErrors({});
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    onClose();
+  }, [loading, onClose]);
+
   useEffect(() => {
     if (!isOpen) return;
 
     previousFocusRef.current = document.activeElement;
+
+    modalRef.current?.querySelector(
+      'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )?.focus();
+
+    return () => {
+      previousFocusRef.current?.focus();
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
 
     const modal = modalRef.current;
 
@@ -42,8 +68,6 @@ export default function ForgotPasswordModal({
       modal?.querySelectorAll(
         'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
-
-    getFocusableElements()?.[0]?.focus();
 
     function handleKeyDown(event) {
       if (event.key === "Escape") {
@@ -78,25 +102,10 @@ export default function ForgotPasswordModal({
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      previousFocusRef.current?.focus();
     };
-  }, [isOpen]);
+  }, [isOpen, closeModal]);
 
   if (!isOpen) return null;
-
-  function closeModal() {
-    if (loading) return;
-
-    setStep(1);
-    setEmail("");
-    setOtp("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setErrors({});
-    setShowPassword(false);
-    setShowConfirmPassword(false);
-    onClose();
-  }
 
   async function handleSendOTP(event) {
     event.preventDefault();

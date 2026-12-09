@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import HiveButton from "./HiveButton";
 import { playButtonSound } from "../utils/buttonSound";
 
@@ -6,21 +6,29 @@ export default function TermsModal({ onClose }) {
   const modalRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  function handleClose() {
+  const handleClose = useCallback(() => {
     onClose();
-  }
+  }, [onClose]);
 
   useEffect(() => {
     previousFocusRef.current = document.activeElement;
 
+    modalRef.current?.querySelector(
+      'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )?.focus();
+
+    return () => {
+      previousFocusRef.current?.focus();
+    };
+  }, []);
+
+  useEffect(() => {
     const modal = modalRef.current;
 
     const getFocusableElements = () =>
       modal?.querySelectorAll(
         'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
-
-    getFocusableElements()?.[0]?.focus();
 
     function handleKeyDown(event) {
       if (event.key === "Escape") {
@@ -55,9 +63,8 @@ export default function TermsModal({ onClose }) {
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      previousFocusRef.current?.focus();
     };
-  }, []);
+  }, [handleClose]);
 
   return (
     <div

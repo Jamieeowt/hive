@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Lock, Send } from "lucide-react";
@@ -72,8 +73,6 @@ export default function ChatPanel({
     onSend(trimmed);
     setText("");
   }
-
-  let previousDay = "";
 
   return (
     <>
@@ -175,10 +174,11 @@ export default function ChatPanel({
           </div>
         )}
 
-        {thread.messages.map((message) => {
+        {thread.messages.map((message, index, allMessages) => {
           const day = dayKey(message.sentAt);
-          const showDay = day !== previousDay;
-          previousDay = day;
+          const showDay =
+            index === 0 ||
+            day !== dayKey(allMessages[index - 1].sentAt);
 
           return (
             <div key={message.id} className="space-y-3">

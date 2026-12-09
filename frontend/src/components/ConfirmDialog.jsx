@@ -23,6 +23,7 @@ const CONFIRM_STYLES = {
  * Shows a summary list of `items`, an "Edit" pill button, and a primary confirm pill.
  */
 export default function ConfirmDialog({
+  editLabel = "Edit",
   open,
   title,
   subtitle,
@@ -115,7 +116,7 @@ export default function ConfirmDialog({
           {subtitle}
         </p>
       )}
-
+      {items.length > 0 && (
       <dl className="mt-4 space-y-2.5 rounded-xl border border-[#D3AF85]/45 bg-[#FFF6DE] p-4 font-manrope text-sm">
         {items.map((item, idx) => (
           <div
@@ -139,6 +140,7 @@ export default function ConfirmDialog({
           </div>
         ))}
       </dl>
+      )}
 
       <div className="mt-5 flex items-center justify-end gap-3">
         <button
@@ -149,7 +151,7 @@ export default function ConfirmDialog({
           onClick={onEdit}
           className="rounded-full border border-[#D3AF85] bg-[#FFFDF7] px-5 py-2.5 font-manrope text-sm font-bold text-[#2B1B0E] transition-colors hover:bg-[#FFF3D0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Edit
+          {editLabel}
         </button>
 
         <button
