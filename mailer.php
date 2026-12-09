@@ -99,3 +99,39 @@ function sendNewMessageNotification(
 
     return sendHiveEmail($recipient_email, $recipient_name, $subject, $html);
 }
+
+/**
+ * Send a 6-digit password recovery OTP via Brevo SMTP.
+ */
+function sendPasswordResetOtpEmail(
+    string $recipient_email,
+    string $recipient_name,
+    string $otp_code
+): bool {
+    $safe_recipient = htmlspecialchars($recipient_name, ENT_QUOTES, 'UTF-8');
+    $safe_otp       = htmlspecialchars($otp_code, ENT_QUOTES, 'UTF-8');
+
+    $subject = 'Your HIVE Password Recovery OTP';
+
+    $html = <<<HTML
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden;">
+        <div style="background: #f59e0b; color: #ffffff; padding: 16px 20px; font-size: 18px; font-weight: bold;">
+            🐝 HIVE — Password Recovery
+        </div>
+        <div style="padding: 20px; color: #1f2937; line-height: 1.5;">
+            <p style="margin-top: 0;">Hi <strong>{$safe_recipient}</strong>,</p>
+            <p>Use the One-Time Password (OTP) below to reset your HIVE account password:</p>
+            <div style="background: #fffbeb; border: 1px solid #f59e0b; border-radius: 8px; padding: 14px; margin: 16px 0; text-align: center; font-size: 26px; font-weight: bold; letter-spacing: 6px; color: #92400e;">
+                {$safe_otp}
+            </div>
+            <p style="margin-bottom: 0; font-size: 13px; color: #4b5563;">
+                This code expires in <strong>10 minutes</strong>. If you did not request a password reset, you can safely ignore this email.
+            </p>
+        </div>
+    </div>
+    HTML;
+
+    $alt = "Hi {$recipient_name}, your HIVE password recovery OTP is {$otp_code}. It expires in 10 minutes.";
+
+    return sendHiveEmail($recipient_email, $recipient_name, $subject, $html, $alt);
+}

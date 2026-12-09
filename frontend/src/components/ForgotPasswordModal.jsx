@@ -630,7 +630,6 @@ export default function ForgotPasswordModal({
 
               <HiveButton type="button" onClick={closeModal}>
                 Back to Login
-                <span className="text-xl">→</span>
               </HiveButton>
             </div>
           )}

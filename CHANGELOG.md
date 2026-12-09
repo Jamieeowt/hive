@@ -1,13 +1,17 @@
 # Changelog
 
-All notable features, fixes, and architectural updates for **Hive** are documented in this file.
+All features, fixes, and architectural updates for **Hive** are documented in this file.
 
-## [Unreleased]
-* 3D Map for Building/Location filter.
-* Number of current occupants in listing (as bee icons/characters).
-* Settings for inputting number of occupants in Keeper's side.
+## [Unreleased] - 2026-12-09
 
----
+### Added
+- **3D Area Map (`/map`):** Interactive MapLibre GL JS 3D campus and neighborhood map covering 7 Sta. Mesa dormitories and street zones (`El Pueblo Manila`, `Maui Oasis`, `Covent Garden`, `Silk Residences`, `Futura Centro`, `Anonas St.`, and `Teresa St.`) with 3D building extrusion highlights, hover street zones, and a floating amenities preview modal.
+- **Hives Hub Map Shortcut:** Added a **View 3D Area Map** button directly below the **Building / Street Location** dropdown inside `HiveFilters` (`HivesHub`) for direct navigation to `/map`.
+- **OTP Password Recovery Flow:** Implemented end-to-end 3-step password recovery (`Email` → `Verify OTP` → `Reset Password`) wired to `ForgotPasswordModal` and `Login.jsx`, backed by `api/forgot_password.php`, `api/verify_reset_otp.php`, `api/reset_password.php`, a MySQL `password_resets` table (hashed SHA-256 OTPs/tokens, 10-minute expiry, 5-attempt limit), and Brevo SMTP email delivery (`sendPasswordResetOtpEmail` in `mailer.php`).
+- **Database Migration (`password_resets`):** Added the `password_resets` MySQL table linked to `user(user_id)` (`ON DELETE CASCADE`) to store SHA-256 hashed OTPs and reset tokens, 10-minute expiration timestamps, and failed attempt counters.
+
+### Fixed
+- **Recovery Mailer Include Path:** Resolved `require_once` relative path from `api/forgot_password.php` to `../mailer.php`.
 
 ## [6.0.0] - 2026-12-08
 
