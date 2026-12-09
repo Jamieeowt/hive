@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import PageHeader from "../../components/PageHeader";
 import HiveFilters from "../../components/HiveFilters";
 import HiveCard from "../../components/HiveCard";
@@ -8,6 +8,7 @@ import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import useAsyncData from "../../hooks/useAsyncData";
 import { fetchListings } from "../../services/api";
+import { useSearchParams } from "react-router-dom";
 import {
   DEFAULT_FILTERS,
   filterListings,
@@ -24,14 +25,15 @@ function isLaptopOrBigger() {
 }
 
 export default function HivesHub() {
-  // BACKEND PLACEHOLDER: fetchListings (services/mockApi.js) will become a
-  // real request. Loading and error screens below work with it automatically.
   const {
     data: listings,
     error,
     isLoading,
     retry,
   } = useAsyncData(fetchListings);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const locationParam = (searchParams.get("location") || "").trim();
 
   // "draft" = what the person is typing; "applied" = what is actually used
   // after pressing Apply.
@@ -43,8 +45,16 @@ export default function HivesHub() {
   // tablets. To start closed everywhere, change this to: useState(false)
   const [filtersOpen, setFiltersOpen] = useState(isLaptopOrBigger);
 
-  const results = listings ? filterListings(listings, applied) : [];
-  const activeCount = countActiveFilters(applied);
+  const locationFilteredListings = Array.isArray(listings)
+    ? listings.filter((item) => {
+        if (!locationParam) return true;
+        const haystack = `${item.property?.name || ""} ${item.property?.address || ""} ${item.property?.area || ""} ${item.title || ""}`.toLowerCase();
+        return haystack.includes(locationParam.toLowerCase());
+      })
+    : [];
+
+  const results = filterListings(locationFilteredListings, applied);
+  const activeCount = countActiveFilters(applied) + (locationParam ? 1 : 0);
   const hasData = !isLoading && !error;
 
   function updateDraft(field, value) {
@@ -72,10 +82,22 @@ export default function HivesHub() {
     if (!isLaptopOrBigger()) setFiltersOpen(false);
   }
 
+  function handleClearLocation() {
+    playButtonSound();
+    const next = new URLSearchParams(searchParams);
+    next.delete("location");
+    setSearchParams(next);
+  }
+
   function handleReset() {
     setDraft(DEFAULT_FILTERS);
     setApplied(DEFAULT_FILTERS);
     setFilterError("");
+    if (locationParam) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("location");
+      setSearchParams(next);
+    }
   }
 
   return (
@@ -116,6 +138,22 @@ export default function HivesHub() {
                 }`}
             </p>
           </div>
+
+          {locationParam && (
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E59312] bg-[#FFF3D0] px-3 py-1 text-xs font-bold text-[#8E5915]">
+                Area: {locationParam}
+                <button
+                  type="button"
+                  onClick={handleClearLocation}
+                  aria-label="Clear location filter"
+                  className="rounded-full p-0.5 hover:bg-[#F4B315]/40"
+                >
+                  <X size={13} />
+                </button>
+              </span>
+            </div>
+          )}
 
           {filtersOpen && (
             <div id="hive-filters-mobile" className="mb-5">
@@ -179,16 +217,32 @@ export default function HivesHub() {
         aria-busy={isLoading}
         className="min-w-0 flex-1 px-4 pb-20 sm:px-6 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-6 lg:py-5 lg:pb-24 [scrollbar-gutter:stable]"
       >
-        <p
-          role="status"
-          className="mb-4 hidden font-manrope text-sm font-semibold text-[#423738] lg:block"
-        >
-          {isLoading && "Loading available listings..."}
-          {hasData &&
-            `Showing ${results.length} available ${
-              results.length === 1 ? "listing" : "listings"
-            }`}
-        </p>
+        <div className="mb-4 hidden flex-wrap items-center justify-between gap-2 lg:flex">
+          <p
+            role="status"
+            className="font-manrope text-sm font-semibold text-[#423738]"
+          >
+            {isLoading && "Loading available listings..."}
+            {hasData &&
+              `Showing ${results.length} available ${
+                results.length === 1 ? "listing" : "listings"
+              }${locationParam ? ` in "${locationParam}"` : ""}`}
+          </p>
+
+          {locationParam && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E59312] bg-[#FFF3D0] px-3 py-1 text-xs font-bold text-[#8E5915]">
+              Map Filter: {locationParam}
+              <button
+                type="button"
+                onClick={handleClearLocation}
+                aria-label="Clear location filter"
+                className="rounded-full p-0.5 hover:bg-[#F4B315]/40"
+              >
+                <X size={13} />
+              </button>
+            </span>
+          )}
+        </div>
 
         {isLoading ? (
           <ul

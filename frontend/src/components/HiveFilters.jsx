@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+import { Map } from "lucide-react";
 import HiveButton from "./HiveButton";
 import { playButtonSound } from "../utils/buttonSound";
 import {
@@ -75,6 +77,13 @@ export default function HiveFilters({
   error,
   embedded = false,
 }) {
+  const navigate = useNavigate();
+
+  function handleViewMap() {
+    playButtonSound();
+    navigate("/map");
+  }
+
   function handleSubmit(event) {
     event.preventDefault();
     playButtonSound();
@@ -112,137 +121,146 @@ export default function HiveFilters({
             : "flex flex-col gap-4 p-4"
         }
       >
+        <div className="flex flex-col gap-2">
+          <SelectField
+            id="filter-location"
+            label="Building / Street Location"
+            value={values.location}
+            onChange={(value) => onChange("location", value)}
+          >
+            <option value="">All Locations</option>
+            {LOCATION_GROUPS.map((group) => (
+              <optgroup key={group} label={group}>
+                {ALLOWED_LOCATIONS.filter((place) => place.group === group).map(
+                  (place) => (
+                    <option key={place.name} value={place.name}>
+                      {place.name}
+                    </option>
+                  ),
+                )}
+              </optgroup>
+            ))}
+          </SelectField>
 
-      <SelectField
-        id="filter-location"
-        label="Building / Street Location"
-        value={values.location}
-        onChange={(value) => onChange("location", value)}
-      >
-        <option value="">All Locations</option>
-        {LOCATION_GROUPS.map((group) => (
-          <optgroup key={group} label={group}>
-            {ALLOWED_LOCATIONS.filter((place) => place.group === group).map(
-              (place) => (
-                <option key={place.name} value={place.name}>
-                  {place.name}
-                </option>
-              ),
-            )}
-          </optgroup>
-        ))}
-      </SelectField>
-
-      <SelectField
-        id="filter-housing-type"
-        label="Housing Type"
-        value={values.housingType}
-        onChange={(value) => onChange("housingType", value)}
-      >
-        <option value="">All Types</option>
-        {HOUSING_TYPES.map((type) => (
-          <option key={type} value={type}>
-            {type}
-          </option>
-        ))}
-      </SelectField>
-
-      <SelectField
-        id="filter-purpose"
-        label="Listing Purpose"
-        value={values.purpose}
-        onChange={(value) => onChange("purpose", value)}
-      >
-        <option value="">Any (Lessor / Sharer)</option>
-        {PURPOSES.map((purpose) => (
-          <option key={purpose} value={purpose}>
-            {PURPOSE_FILTER_LABELS[purpose]}
-          </option>
-        ))}
-      </SelectField>
-
-      <fieldset className="min-w-0">
-        <legend className={`${labelClass} mb-1.5`}>Monthly Budget (₱)</legend>
-
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            type="number"
-            inputMode="numeric"
-            min="0"
-            placeholder="Min"
-            aria-label="Minimum monthly budget in pesos"
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? "filter-budget-error" : undefined}
-            value={values.budgetMin}
-            onChange={(event) => onChange("budgetMin", event.target.value)}
-            className={fieldClass}
-          />
-          <input
-            type="number"
-            inputMode="numeric"
-            min="0"
-            placeholder="Max"
-            aria-label="Maximum monthly budget in pesos"
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? "filter-budget-error" : undefined}
-            value={values.budgetMax}
-            onChange={(event) => onChange("budgetMax", event.target.value)}
-            className={fieldClass}
-          />
+          <button
+            type="button"
+            onClick={handleViewMap}
+            className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#8E5915] bg-[#F4B315] px-3 font-manrope text-xs font-extrabold text-[#1A141A] shadow-xs transition-all hover:bg-[#D97706] hover:text-white active:translate-y-0"
+          >
+            <span>View 3D Area Map</span>
+          </button>
         </div>
 
-        {error && (
-          <p
-            id="filter-budget-error"
-            role="alert"
-            className="mt-1.5 font-manrope text-xs text-red-600"
-          >
-            {error}
-          </p>
-        )}
-      </fieldset>
+        <SelectField
+          id="filter-housing-type"
+          label="Housing Type"
+          value={values.housingType}
+          onChange={(value) => onChange("housingType", value)}
+        >
+          <option value="">All Types</option>
+          {HOUSING_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {type}
+            </option>
+          ))}
+        </SelectField>
 
-      <SelectField
-        id="filter-furnishing"
-        label="Furnishing"
-        value={values.furnishing}
-        onChange={(value) => onChange("furnishing", value)}
-      >
-        <option value="">Any</option>
-        {FURNISHING_OPTIONS.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </SelectField>
+        <SelectField
+          id="filter-purpose"
+          label="Listing Purpose"
+          value={values.purpose}
+          onChange={(value) => onChange("purpose", value)}
+        >
+          <option value="">Any (Lessor / Sharer)</option>
+          {PURPOSES.map((purpose) => (
+            <option key={purpose} value={purpose}>
+              {PURPOSE_FILTER_LABELS[purpose]}
+            </option>
+          ))}
+        </SelectField>
 
-      <SelectField
-        id="filter-min-rating"
-        label="Minimum Rating"
-        value={values.minRating}
-        onChange={(value) => onChange("minRating", value)}
-      >
-        <option value="">Any Rating</option>
-        {RATING_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </SelectField>
+        <fieldset className="min-w-0">
+          <legend className={`${labelClass} mb-1.5`}>Monthly Budget (₱)</legend>
 
-      <CheckboxGroup
-        legend="Inclusions"
-        options={INCLUSION_OPTIONS}
-        selected={values.inclusions}
-        onToggle={(option) => onToggle("inclusions", option)}
-      />
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="number"
+              inputMode="numeric"
+              min="0"
+              placeholder="Min"
+              aria-label="Minimum monthly budget in pesos"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "filter-budget-error" : undefined}
+              value={values.budgetMin}
+              onChange={(event) => onChange("budgetMin", event.target.value)}
+              className={fieldClass}
+            />
+            <input
+              type="number"
+              inputMode="numeric"
+              min="0"
+              placeholder="Max"
+              aria-label="Maximum monthly budget in pesos"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "filter-budget-error" : undefined}
+              value={values.budgetMax}
+              onChange={(event) => onChange("budgetMax", event.target.value)}
+              className={fieldClass}
+            />
+          </div>
 
-      <CheckboxGroup
-        legend="House Rules"
-        options={HOUSE_RULE_OPTIONS}
-        selected={values.houseRules}
-        onToggle={(option) => onToggle("houseRules", option)}
-      />
+          {error && (
+            <p
+              id="filter-budget-error"
+              role="alert"
+              className="mt-1.5 font-manrope text-xs text-red-600"
+            >
+              {error}
+            </p>
+          )}
+        </fieldset>
+
+        <SelectField
+          id="filter-furnishing"
+          label="Furnishing"
+          value={values.furnishing}
+          onChange={(value) => onChange("furnishing", value)}
+        >
+          <option value="">Any</option>
+          {FURNISHING_OPTIONS.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </SelectField>
+
+        <SelectField
+          id="filter-min-rating"
+          label="Minimum Rating"
+          value={values.minRating}
+          onChange={(value) => onChange("minRating", value)}
+        >
+          <option value="">Any Rating</option>
+          {RATING_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </SelectField>
+
+        <CheckboxGroup
+          legend="Inclusions"
+          options={INCLUSION_OPTIONS}
+          selected={values.inclusions}
+          onToggle={(option) => onToggle("inclusions", option)}
+        />
+
+        <CheckboxGroup
+          legend="House Rules"
+          options={HOUSE_RULE_OPTIONS}
+          selected={values.houseRules}
+          onToggle={(option) => onToggle("houseRules", option)}
+        />
       </div>
 
       <div

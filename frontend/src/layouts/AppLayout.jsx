@@ -19,7 +19,7 @@ export default function AppLayout() {
   if (!user) {
     return <Navigate to="/" replace />;
   }
-
+  const isMapLayout = location.pathname === "/map";
   const isFixedHubLayout = location.pathname === "/hives";
   const isRoomDetailsLayout = location.pathname.startsWith("/hives/");
   const isBeestiesLayout = location.pathname === "/beesties";
@@ -28,6 +28,7 @@ export default function AppLayout() {
   const isSettingsLayout = location.pathname === "/settings";
   const isMessagesLayout = location.pathname === "/messages";
   const usesDockedShell =
+    isMapLayout ||
     isFixedHubLayout ||
     isRoomDetailsLayout ||
     isBeestiesLayout ||

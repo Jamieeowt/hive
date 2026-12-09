@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
 import AuthInput from "../../components/AuthInput";
 import HiveButton from "../../components/HiveButton";
@@ -10,6 +10,8 @@ import { useSession } from "../../context/session";
 import TurnstileWidget from "../../components/TurnstileWidget";
 import { LoaderCircle } from "lucide-react";
 
+const API_BASE = (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "");
+
 function isAdminUser(account) {
   if (!account) return false;
   return (
@@ -18,13 +20,27 @@ function isAdminUser(account) {
   );
 }
 
+async function postRecoveryEndpoint(path, payload) {
+  const response = await fetch(`${API_BASE}/${path.replace(/^\/+/, "")}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.success === false) {
+    throw new Error(data.message || "Request failed. Please try again.");
+  }
+  return data;
+}
+
 export default function Login() {
-  const { user, login } = useSession();
+  const { login } = useSession();
   const navigate = useNavigate();
 
   const [errors, setErrors] = useState({});
   const [loginError, setLoginError] = useState("");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [resetToken, setResetToken] = useState("");
   const [showTerms, setShowTerms] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileError, setTurnstileError] = useState("");
@@ -159,7 +175,10 @@ export default function Login() {
 
             <button
               type="button"
-              onClick={() => setShowForgotPassword(true)}
+              onClick={() => {
+                setResetToken("");
+                setShowForgotPassword(true);
+              }}
               className="font-semibold text-[#8E5915] underline transition-colors hover:text-[#E59312]"
             >
               Forgot password?
@@ -206,7 +225,33 @@ export default function Login() {
 
       <ForgotPasswordModal
         isOpen={showForgotPassword}
-        onClose={() => setShowForgotPassword(false)}
+        onClose={() => {
+          setResetToken("");
+          setShowForgotPassword(false);
+        }}
+        onRequestOTP={async (email) => {
+          setResetToken("");
+          return postRecoveryEndpoint("forgot_password.php", { email });
+        }}
+        onVerifyOTP={async (email, otp) => {
+          const data = await postRecoveryEndpoint("verify_reset_otp.php", {
+            email,
+            otp,
+          });
+          if (data.resetToken) {
+            setResetToken(data.resetToken);
+          }
+          return data;
+        }}
+        onResetPassword={async (email, otp, newPassword) => {
+          await postRecoveryEndpoint("reset_password.php", {
+            email,
+            otp,
+            resetToken,
+            newPassword,
+          });
+          setResetToken("");
+        }}
       />
 
       {showTerms && <TermsModal onClose={() => setShowTerms(false)} />}

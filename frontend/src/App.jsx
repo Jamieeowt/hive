@@ -17,6 +17,7 @@ const EditListing = lazy(() => import("./pages/app/EditListing"));
 const Messages = lazy(() => import("./pages/app/Messages"));
 const Settings = lazy(() => import("./pages/app/Settings"));
 const AdminDashboard = lazy(() => import("./pages/app/AdminDashboard"));
+const HivesMap = lazy(() => import("./pages/app/HivesMap"));
 
 function AdminRoute({ children }) {
   const { user, loading } = useSession();
@@ -75,6 +76,8 @@ function App() {
 
         {/* Pages after login: shared layout for Seekers and Keepers */}
         <Route element={<AppLayout />}>
+          <Route path="map" element={<HivesMap />} />
+
           <Route path="hives" element={<HivesHub />} />
           <Route path="hives/:listingId" element={<RoomDetails />} />
           <Route path="settings" element={<Settings />} />
