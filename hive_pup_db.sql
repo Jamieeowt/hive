@@ -43,7 +43,7 @@ CREATE TABLE `chat_message` (
   KEY `sender_id` (`sender_id`),
   CONSTRAINT `chat_message_ibfk_1` FOREIGN KEY (`thread_id`) REFERENCES `chat_thread` (`thread_id`) ON DELETE CASCADE,
   CONSTRAINT `chat_message_ibfk_2` FOREIGN KEY (`sender_id`) REFERENCES `user` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -52,6 +52,27 @@ CREATE TABLE `chat_message` (
 
 LOCK TABLES `chat_message` WRITE;
 /*!40000 ALTER TABLE `chat_message` DISABLE KEYS */;
+INSERT INTO `chat_message` VALUES
+(4,5,32,'hello! are u still looking for a roommate?','2026-11-30 10:32:39',1),
+(5,5,28,'no','2026-11-30 10:33:00',1),
+(6,5,32,'edi wag pakyu','2026-11-30 10:33:13',1),
+(7,5,28,'shoo','2026-11-30 10:33:14',1),
+(8,5,28,'tangina mo','2026-11-30 10:33:19',1),
+(9,5,32,'di ka lab ng mama mo','2026-11-30 10:33:31',1),
+(10,5,32,'loe','2026-11-30 12:04:30',1),
+(11,5,28,'hello','2026-11-30 12:04:56',1),
+(12,5,28,'loe','2026-11-30 12:05:15',1),
+(13,5,28,'tite','2026-11-30 12:06:19',1),
+(14,5,28,'loe','2026-11-30 12:16:21',1),
+(15,5,28,'loe','2026-11-30 12:16:36',1),
+(16,5,32,'di ka lab','2026-11-30 12:16:47',1),
+(17,5,32,'ng mama mo','2026-11-30 12:16:51',1),
+(18,5,32,'mamamo','2026-11-30 12:17:04',1),
+(19,5,32,'loe','2026-11-30 12:31:28',1),
+(20,5,32,'yo','2026-11-30 12:32:42',1),
+(29,5,28,'hi','2026-12-08 13:20:29',0),
+(30,5,28,'hi','2026-12-08 13:57:28',0),
+(31,5,28,'hi','2026-12-08 14:49:59',0);
 /*!40000 ALTER TABLE `chat_message` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -68,6 +89,7 @@ CREATE TABLE `chat_thread` (
   `seeker_id` int(11) NOT NULL,
   `keeper_id` int(11) NOT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `last_notified_at` datetime DEFAULT NULL,
   PRIMARY KEY (`thread_id`),
   UNIQUE KEY `uq_thread` (`listing_id`,`seeker_id`,`keeper_id`),
   KEY `seeker_id` (`seeker_id`),
@@ -75,7 +97,7 @@ CREATE TABLE `chat_thread` (
   CONSTRAINT `chat_thread_ibfk_1` FOREIGN KEY (`listing_id`) REFERENCES `listing` (`listing_id`) ON DELETE CASCADE,
   CONSTRAINT `chat_thread_ibfk_2` FOREIGN KEY (`seeker_id`) REFERENCES `user` (`user_id`),
   CONSTRAINT `chat_thread_ibfk_3` FOREIGN KEY (`keeper_id`) REFERENCES `user` (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -84,6 +106,8 @@ CREATE TABLE `chat_thread` (
 
 LOCK TABLES `chat_thread` WRITE;
 /*!40000 ALTER TABLE `chat_thread` DISABLE KEYS */;
+INSERT INTO `chat_thread` VALUES
+(5,NULL,32,28,'2026-11-30 10:31:23','2026-12-08 22:50:02');
 /*!40000 ALTER TABLE `chat_thread` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -208,7 +232,7 @@ CREATE TABLE `listing` (
   CONSTRAINT `listing_ibfk_1` FOREIGN KEY (`property_id`) REFERENCES `property` (`property_id`),
   CONSTRAINT `listing_ibfk_2` FOREIGN KEY (`keeper_id`) REFERENCES `user` (`user_id`),
   CONSTRAINT `no_tenant` CHECK (`no_tenant` between 0 and 20)
-) ENGINE=InnoDB AUTO_INCREMENT=1009 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -217,8 +241,6 @@ CREATE TABLE `listing` (
 
 LOCK TABLES `listing` WRITE;
 /*!40000 ALTER TABLE `listing` DISABLE KEYS */;
-INSERT INTO `listing` VALUES
-(1008,6,20,'Sharing Room Near PUP','Lessor','',4000.00,0.00,2,1,0,0,0,'Available',0,'2026-11-24 06:04:27','2026-11-24 06:04:27',1,1,'Semi-furnished');
 /*!40000 ALTER TABLE `listing` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -245,11 +267,6 @@ CREATE TABLE `listing_inclusion` (
 
 LOCK TABLES `listing_inclusion` WRITE;
 /*!40000 ALTER TABLE `listing_inclusion` DISABLE KEYS */;
-INSERT INTO `listing_inclusion` VALUES
-(1008,1),
-(1008,2),
-(1008,5),
-(1008,7);
 /*!40000 ALTER TABLE `listing_inclusion` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -268,7 +285,7 @@ CREATE TABLE `listing_photo` (
   PRIMARY KEY (`photo_id`),
   KEY `listing_id` (`listing_id`),
   CONSTRAINT `listing_photo_ibfk_1` FOREIGN KEY (`listing_id`) REFERENCES `listing` (`listing_id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -277,8 +294,6 @@ CREATE TABLE `listing_photo` (
 
 LOCK TABLES `listing_photo` WRITE;
 /*!40000 ALTER TABLE `listing_photo` DISABLE KEYS */;
-INSERT INTO `listing_photo` VALUES
-(1,1008,'uploads/listings/room_1008_0_1795500267.jpeg',1);
 /*!40000 ALTER TABLE `listing_photo` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -306,10 +321,38 @@ CREATE TABLE `listing_rule` (
 
 LOCK TABLES `listing_rule` WRITE;
 /*!40000 ALTER TABLE `listing_rule` DISABLE KEYS */;
-INSERT INTO `listing_rule` VALUES
-(1008,3,'Allowed'),
-(1008,5,'Allowed');
 /*!40000 ALTER TABLE `listing_rule` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `password_resets`
+--
+
+DROP TABLE IF EXISTS `password_resets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `password_resets` (
+  `user_id` int(11) NOT NULL,
+  `otp_hash` varchar(64) DEFAULT NULL,
+  `otp_expires_at` datetime DEFAULT NULL,
+  `attempts` int(11) NOT NULL DEFAULT 0,
+  `reset_token_hash` varchar(64) DEFAULT NULL,
+  `reset_token_expires_at` datetime DEFAULT NULL,
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_password_resets_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `password_resets`
+--
+
+LOCK TABLES `password_resets` WRITE;
+/*!40000 ALTER TABLE `password_resets` DISABLE KEYS */;
+INSERT INTO `password_resets` VALUES
+(32,'0dbabdaa6c8cb2e800cf6fea689ca6687eafb1e92d9ba4b8c6c1c4e60a331f0c','2026-12-09 14:39:46',0,NULL,NULL,'2026-12-09 14:29:46');
+/*!40000 ALTER TABLE `password_resets` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -322,12 +365,12 @@ DROP TABLE IF EXISTS `property`;
 CREATE TABLE `property` (
   `property_id` int(11) NOT NULL AUTO_INCREMENT,
   `type_id` int(11) NOT NULL,
-  `name` varchar(100) NOT NULL,
+  `name` enum('El Pueblo Condominium','Futura Centro','Silk Residences','Covent Garden','Maui Oasis','Anonas Street','Teresa Street') NOT NULL,
   `address` text NOT NULL,
   PRIMARY KEY (`property_id`),
   KEY `type_id` (`type_id`),
   CONSTRAINT `property_ibfk_1` FOREIGN KEY (`type_id`) REFERENCES `housing_type` (`type_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -337,12 +380,9 @@ CREATE TABLE `property` (
 LOCK TABLES `property` WRITE;
 /*!40000 ALTER TABLE `property` DISABLE KEYS */;
 INSERT INTO `property` VALUES
-(1,2,'El Pueblo Manila','Anonas Street, Sta. Mesa, Manila'),
-(2,2,'Maui Oasis','Anonas Street, Sta. Mesa, Manila'),
-(3,2,'Covent Garden','Anonas Street, Sta. Mesa, Manila'),
-(4,2,'Silk Residences','Anonas Street, Sta. Mesa, Manila'),
-(5,2,'Futura Centro','Anonas Street, Sta. Mesa, Manila'),
-(6,2,'Teresa Condominium','123 Teresa Street, Sta. Mesa, Manila');
+(1,2,'El Pueblo Condominium','Anonas St., Sta. Mesa, Manila'),
+(2,2,'Futura Centro','Anonas St., Sta. Mesa, Manila'),
+(3,2,'Covent Garden','Santol St., Sta. Mesa, Manila');
 /*!40000 ALTER TABLE `property` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -406,7 +446,7 @@ CREATE TABLE `review` (
   CONSTRAINT `review_ibfk_1` FOREIGN KEY (`listing_id`) REFERENCES `listing` (`listing_id`) ON DELETE CASCADE,
   CONSTRAINT `review_ibfk_2` FOREIGN KEY (`reviewer_id`) REFERENCES `user` (`user_id`),
   CONSTRAINT `review_chk_1` CHECK (`rating` between 1 and 5)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -428,15 +468,16 @@ DROP TABLE IF EXISTS `roommate_profile`;
 CREATE TABLE `roommate_profile` (
   `profile_id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
+  `avatar_id` varchar(40) NOT NULL DEFAULT 'bee_classic',
   `budget_min` decimal(10,2) DEFAULT NULL,
   `budget_max` decimal(10,2) DEFAULT NULL,
-  `preferred_sex` enum('Male','Female','Any') DEFAULT 'Any',
+  `preferred_sex` enum('Male','Female','Non-binary/Other','Any') DEFAULT 'Any',
   `bio` text DEFAULT NULL,
   `is_active` tinyint(1) DEFAULT 1,
   PRIMARY KEY (`profile_id`),
   UNIQUE KEY `user_id` (`user_id`),
   CONSTRAINT `roommate_profile_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -445,6 +486,11 @@ CREATE TABLE `roommate_profile` (
 
 LOCK TABLES `roommate_profile` WRITE;
 /*!40000 ALTER TABLE `roommate_profile` DISABLE KEYS */;
+INSERT INTO `roommate_profile` VALUES
+(1,28,'night-owl',2000.00,4000.00,'Any','<script>alert(\'XSS\')</script><img src=x onerror=alert(1)>',1),
+(2,25,'early_bird',2500.00,4500.00,'Any','BSIT 3-1N, CCIS',1),
+(4,32,'chill_cat',2500.00,4500.00,'Female','hello im faith',1),
+(6,31,'bee_classic',2500.00,4500.00,'Any','hehe',1);
 /*!40000 ALTER TABLE `roommate_profile` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -464,18 +510,21 @@ CREATE TABLE `user` (
   `first_name` varchar(50) NOT NULL,
   `last_name` varchar(50) NOT NULL,
   `contact_no` varchar(20) DEFAULT NULL,
-  `sex` enum('Male','Female','Prefer not to say') DEFAULT NULL,
+  `sex` enum('Male','Female','Non-binary/Other') DEFAULT NULL,
   `id_type` varchar(50) DEFAULT NULL,
   `id_document_url` varchar(255) DEFAULT NULL,
   `is_id_verified` tinyint(1) DEFAULT 0,
   `account_status` enum('Active','Suspended','Banned') NOT NULL DEFAULT 'Active',
+  `terms_accepted_at` datetime DEFAULT NULL,
+  `terms_version` varchar(20) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `last_active_at` datetime DEFAULT NULL,
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `username` (`username`),
   UNIQUE KEY `email` (`email`),
   KEY `user_code` (`user_code`),
   CONSTRAINT `user_ibfk_1` FOREIGN KEY (`user_code`) REFERENCES `user_type` (`user_code`)
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -485,8 +534,13 @@ CREATE TABLE `user` (
 LOCK TABLES `user` WRITE;
 /*!40000 ALTER TABLE `user` DISABLE KEYS */;
 INSERT INTO `user` VALUES
-(19,3,'admin','admin@hivepup.ph','admin123','Hive','Admin','09000000000','Prefer not to say',NULL,NULL,1,'Active','2026-11-24 05:59:53'),
-(20,2,'jedel','jennifer123@gmail.com','$2y$12$80wQSLFPlbqyqRAeJvFvS.iPRN3B5qFGQoQhTa/srHeNhDPSKF1Cq','Jennifer','Cruz','09112233445','Female','PUP Student ID','uploads/id_6b05283e862199.98792346.png',1,'Active','2026-11-24 06:01:34');
+(19,3,'admin','admin@hivepup.ph','$2y$12$lBzOm6vP.f8Mde3jsK6GCudqr.WCDjnhIke6u7PPT8RsA9Wg.VOhC','Hive','Admin','09000000000','Non-binary/Other',NULL,NULL,1,'Active',NULL,NULL,'2026-11-24 05:59:53','2026-12-09 13:35:13'),
+(20,2,'jedel','jennifer123@gmail.com','$2y$12$80wQSLFPlbqyqRAeJvFvS.iPRN3B5qFGQoQhTa/srHeNhDPSKF1Cq','Jennifer','Cruz','09112233445','Non-binary/Other','PUP Student ID','uploads/id_6b05283e862199.98792346.png',1,'Active',NULL,NULL,'2026-11-24 06:01:34','2026-12-09 14:47:17'),
+(25,1,'test1','test1@gmail.com','$2y$12$aHcC5coJpXV8QPVbk5F3Oe07ZfIrw2Akk24gv6v2Csnd5EetF1Tra','test','1','','Female','PUP Certificate of Registration (COR)','uploads/ids/cor_6b05848213fa1.png',1,'Active',NULL,NULL,'2026-11-24 12:20:38','2026-12-07 23:56:08'),
+(26,2,'test2','test2@gmail.com','$2y$12$9j.NfTaKcFhFsbIKqcHrQeLwIPsc7X/ggWoIc9X6bH3GH80duKV9C','test','2','09123456781','Female','National ID','uploads/ids/id_6b05850f85ff6.png',1,'Active',NULL,NULL,'2026-11-24 12:37:35','2026-11-30 21:31:25'),
+(28,1,'jedel12','jedelcruz12@gmail.com','$2y$12$BtwzgN5bYaCvYoHWBUo/VeWvLQBXCXLG3hCxX/8S8nmGn1Rsz1Hl2','Jenn','Cruz','097627934403','Female','PUP Certificate of Registration (COR)','ids/761e79a07d5f313b6dde4ead.png',1,'Active',NULL,NULL,'2026-11-29 19:12:14','2026-12-09 13:40:59'),
+(31,2,'keepertester','sol.tuscan@gmail.com','$2y$12$cOi8g/ogYtReoU1IaqyyHeLKyydit4.AU6XMbr6pB/tmuCsaS2xmO','keeper','tester','09123456781','Female','Driver License','ids/f54269408df02ba82371612a.png',1,'Active',NULL,NULL,'2026-11-29 19:18:33','2026-12-07 23:55:13'),
+(32,1,'FTH2123','fffaithr.73@gmail.com','$2y$12$mjKUgE/c6mX.oFyU7BLqnOdiVLNI9uhHs/1MSuuZTOm0YDw44DwkO','Kierstien','Faith Reyes','09154274315','Female','PUP Certificate of Registration (COR)','ids/09eb80b96b675bf4ec781e0a.png',1,'Active',NULL,NULL,'2026-11-30 10:29:51','2026-11-30 20:35:43');
 /*!40000 ALTER TABLE `user` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -526,4 +580,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-24 14:40:28
+-- Dump completed on 2026-12-09 15:17:41

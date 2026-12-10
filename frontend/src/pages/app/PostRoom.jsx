@@ -78,9 +78,7 @@ export default function PostRoom() {
               role="status"
               className="mx-auto mt-4 max-w-md rounded-xl border border-[#D3AF85]/50 bg-[#FFF9E8] p-3 font-manrope text-xs leading-5 text-[#8E5915]"
             >
-              <span className="font-bold">Placeholder:</span> Nothing was saved
-              or uploaded. Once the backend is connected, this listing will
-              appear in My Listings and the Hives Hub.
+              Your listing and photos have been saved. You can now view, edit, or manage it in My Listings and Hives Hub.
             </p>
 
             <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">

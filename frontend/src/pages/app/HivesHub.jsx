@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  Search,
+  SlidersHorizontal,
+  X,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import PageHeader from "../../components/PageHeader";
 import HiveFilters from "../../components/HiveFilters";
 import HiveCard from "../../components/HiveCard";
@@ -19,6 +25,7 @@ import { playButtonSound } from "../../utils/buttonSound";
 
 // "Laptop or bigger" screen (same breakpoint as Tailwind's "lg").
 const LAPTOP_QUERY = "(min-width: 1024px)";
+const PAGE_SIZE = 10;
 
 function isLaptopOrBigger() {
   return window.matchMedia(LAPTOP_QUERY).matches;
@@ -40,22 +47,58 @@ export default function HivesHub() {
   const [draft, setDraft] = useState(DEFAULT_FILTERS);
   const [applied, setApplied] = useState(DEFAULT_FILTERS);
   const [filterError, setFilterError] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   // The filter panel starts OPEN on laptops/desktops and CLOSED on phones and
   // tablets. To start closed everywhere, change this to: useState(false)
   const [filtersOpen, setFiltersOpen] = useState(isLaptopOrBigger);
 
-  const locationFilteredListings = Array.isArray(listings)
-    ? listings.filter((item) => {
-        if (!locationParam) return true;
-        const haystack = `${item.property?.name || ""} ${item.property?.address || ""} ${item.property?.area || ""} ${item.title || ""}`.toLowerCase();
-        return haystack.includes(locationParam.toLowerCase());
-      })
-    : [];
+  const effectiveFilters = {
+    ...applied,
+    location: applied.location || locationParam,
+  };
 
-  const results = filterListings(locationFilteredListings, applied);
-  const activeCount = countActiveFilters(applied) + (locationParam ? 1 : 0);
+  const results = Array.isArray(listings)
+    ? filterListings(listings, effectiveFilters)
+    : [];
+  const activeCount = countActiveFilters(effectiveFilters);
   const hasData = !isLoading && !error;
+
+  const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const paginatedResults = results.slice(startIndex, startIndex + PAGE_SIZE);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    locationParam,
+    applied.location,
+    applied.housingType,
+    applied.purpose,
+    applied.budgetMin,
+    applied.budgetMax,
+    applied.furnishing,
+    applied.minRating,
+    applied.inclusions,
+    applied.houseRules,
+  ]);
+
+  function scrollResultsToTop() {
+    const section = document.querySelector('section[aria-label="Available listings"]');
+    if (section && typeof section.scrollTo === "function") {
+      section.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function goToPage(page) {
+    const clamped = Math.max(1, Math.min(page, totalPages));
+    if (clamped === safePage) return;
+    playButtonSound();
+    setCurrentPage(clamped);
+    scrollResultsToTop();
+  }
 
   function updateDraft(field, value) {
     setDraft((previous) => ({ ...previous, [field]: value }));
@@ -77,6 +120,7 @@ export default function HivesHub() {
     if (message) return;
 
     setApplied(draft);
+    setCurrentPage(1);
 
     // On phones/tablets the panel sits above the results, so fold it away.
     if (!isLaptopOrBigger()) setFiltersOpen(false);
@@ -84,21 +128,29 @@ export default function HivesHub() {
 
   function handleClearLocation() {
     playButtonSound();
-    const next = new URLSearchParams(searchParams);
-    next.delete("location");
-    setSearchParams(next);
-  }
-
-  function handleReset() {
-    setDraft(DEFAULT_FILTERS);
-    setApplied(DEFAULT_FILTERS);
-    setFilterError("");
+    setDraft((previous) => ({ ...previous, location: "" }));
+    setApplied((previous) => ({ ...previous, location: "" }));
+    setCurrentPage(1);
     if (locationParam) {
       const next = new URLSearchParams(searchParams);
       next.delete("location");
       setSearchParams(next);
     }
   }
+
+  function handleReset() {
+    setDraft(DEFAULT_FILTERS);
+    setApplied(DEFAULT_FILTERS);
+    setFilterError("");
+    setCurrentPage(1);
+    if (locationParam) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("location");
+      setSearchParams(next);
+    }
+  }
+
+  const pageNumbers = Array.from({ length: totalPages }, (_, idx) => idx + 1);
 
   return (
     <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:flex-row lg:overflow-hidden">
@@ -224,9 +276,16 @@ export default function HivesHub() {
           >
             {isLoading && "Loading available listings..."}
             {hasData &&
-              `Showing ${results.length} available ${
-                results.length === 1 ? "listing" : "listings"
-              }${locationParam ? ` in "${locationParam}"` : ""}`}
+              (results.length > 0
+                ? `Showing ${startIndex + 1}–${Math.min(
+                    startIndex + PAGE_SIZE,
+                    results.length,
+                  )} of ${results.length} available ${
+                    results.length === 1 ? "listing" : "listings"
+                  }${locationParam ? ` in "${locationParam}"` : ""}`
+                : `Showing 0 available listings${
+                    locationParam ? ` in "${locationParam}"` : ""
+                  }`)}
           </p>
 
           {locationParam && (
@@ -262,13 +321,69 @@ export default function HivesHub() {
             onRetry={retry}
           />
         ) : results.length > 0 ? (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {results.map((listing) => (
-              <li key={listing.id} className="flex min-w-0">
-                <HiveCard listing={listing} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {paginatedResults.map((listing) => (
+                <li key={listing.id} className="flex min-w-0">
+                  <HiveCard listing={listing} />
+                </li>
+              ))}
+            </ul>
+
+            {totalPages > 1 && (
+              <nav
+                aria-label="Listings pagination"
+                className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#D3AF85]/50 pt-5"
+              >
+                <p className="font-manrope text-xs font-semibold text-[#5A5248]">
+                  Page {safePage} of {totalPages} ({PAGE_SIZE} per page)
+                </p>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => goToPage(safePage - 1)}
+                    disabled={safePage <= 1}
+                    aria-label="Previous page"
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#D3AF85] bg-[#FFFCF5] px-3 py-2 font-manrope text-xs font-bold text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <ChevronLeft size={15} />
+                    Prev
+                  </button>
+
+                  {pageNumbers.map((page) => {
+                    const isActive = page === safePage;
+                    return (
+                      <button
+                        key={page}
+                        type="button"
+                        onClick={() => goToPage(page)}
+                        aria-current={isActive ? "page" : undefined}
+                        className={`h-9 min-w-9 rounded-xl border px-3 font-manrope text-xs font-bold transition-colors ${
+                          isActive
+                            ? "border-[#8E5915] bg-[#F4B315] text-[#1A141A]"
+                            : "border-[#D3AF85] bg-[#FFFCF5] text-[#423738] hover:bg-[#FFF3D0] hover:text-[#8E5915]"
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => goToPage(safePage + 1)}
+                    disabled={safePage >= totalPages}
+                    aria-label="Next page"
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#D3AF85] bg-[#FFFCF5] px-3 py-2 font-manrope text-xs font-bold text-[#423738] transition-colors hover:bg-[#FFF3D0] hover:text-[#8E5915] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    Next
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
+              </nav>
+            )}
+          </>
         ) : (
           <EmptyState
             icon={Search}

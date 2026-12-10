@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Map as MapLibreMap, Marker } from "maplibre-gl";
+import { Map as MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { MapPin, ArrowRight, Sparkles } from "lucide-react";
-import { setWorkerUrl } from "maplibre-gl";
+import { MapPin } from "lucide-react";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { playButtonSound } from "../../utils/buttonSound";
 
 setWorkerUrl(workerUrl);
+
 // Set `isBuilding: true` to clone & highlight the real 3D building footprint at `coords`.
 // Set `isBuilding: false` for street/area markers so they use a generous invisible hover zone without 3D boxes.
 const HIGHLIGHTED_BUILDINGS = [
@@ -20,7 +20,12 @@ const HIGHLIGHTED_BUILDINGS = [
     isBuilding: true,
     tag: "Residential / Student Residence",
     description: "Popular housing complex near Anonas / PUP Sta. Mesa",
-    amenities: ["24/7 Security", "Study & Lounge Areas", "Commercial Shops", "Laundry Access"],
+    amenities: [
+      "24/7 Security",
+      "Study & Lounge Areas",
+      "Commercial Shops",
+      "Laundry Access",
+    ],
   },
   {
     id: "maui-oasis",
@@ -31,7 +36,12 @@ const HIGHLIGHTED_BUILDINGS = [
     isBuilding: true,
     tag: "Resort-Style Condo",
     description: "Residential development in Sta. Mesa near Pasig River",
-    amenities: ["Swimming Pool", "Clubhouse", "24/7 Gated Security", "Courtyard & Parks"],
+    amenities: [
+      "Swimming Pool",
+      "Clubhouse",
+      "24/7 Gated Security",
+      "Courtyard & Parks",
+    ],
   },
   {
     id: "covent-garden",
@@ -42,7 +52,12 @@ const HIGHLIGHTED_BUILDINGS = [
     isBuilding: true,
     tag: "Residential / Student Residence",
     description: "Condominium residence near Sta. Mesa / LRT-2 Pureza",
-    amenities: ["Study Hall", "Fitness Gym", "24/7 Lobby Security", "Near LRT-2 Pureza"],
+    amenities: [
+      "Study Hall",
+      "Fitness Gym",
+      "24/7 Lobby Security",
+      "Near LRT-2 Pureza",
+    ],
   },
   {
     id: "silk-residences",
@@ -53,7 +68,12 @@ const HIGHLIGHTED_BUILDINGS = [
     isBuilding: true,
     tag: "Residential / Student Residence",
     description: "High-rise student & condo living along Sta. Mesa",
-    amenities: ["Function & Study Rooms", "Swimming Pool", "24/7 Security", "Retail Ground Floor"],
+    amenities: [
+      "Function & Study Rooms",
+      "Swimming Pool",
+      "24/7 Security",
+      "Retail Ground Floor",
+    ],
   },
   {
     id: "futura-centro",
@@ -64,7 +84,12 @@ const HIGHLIGHTED_BUILDINGS = [
     isBuilding: true,
     tag: "Residential / Student Residence",
     description: "Near PUP Sta. Mesa and major transit routes",
-    amenities: ["24/7 Security", "Transit Access", "Convenience Retail", "Student-Friendly Units"],
+    amenities: [
+      "24/7 Security",
+      "Transit Access",
+      "Convenience Retail",
+      "Student-Friendly Units",
+    ],
   },
   {
     id: "anonas-st",
@@ -77,20 +102,30 @@ const HIGHLIGHTED_BUILDINGS = [
     hoverRadiusLat: 0.00045,
     tag: "Street / Area Zone",
     description: "Student housing & dormitories along Anonas St.",
-    amenities: ["Dormitories & Bedspaces", "Eateries & Cafes", "Jeepney & Trike Access", "Print & Copy Shops"],
+    amenities: [
+      "Dormitories & Bedspaces",
+      "Eateries & Cafes",
+      "Jeepney & Trike Access",
+      "Print & Copy Shops",
+    ],
   },
   {
     id: "teresa-st",
     initials: "TERESA",
     label: "Teresa St.",
     filterValue: "Teresa",
-    coords: [121.012000, 14.600300],
+    coords: [121.012, 14.6003],
     isBuilding: false,
     hoverRadiusLng: 0.00055,
     hoverRadiusLat: 0.00045,
     tag: "Street / Area Zone",
     description: "Student dorms & eateries near PUP Main Gate",
-    amenities: ["Walkable to PUP Gate", "Budget Dorms", "Carinderias & Snacks", "School Supply Spots"],
+    amenities: [
+      "Walkable to PUP Gate",
+      "Budget Dorms",
+      "Carinderias & Snacks",
+      "School Supply Spots",
+    ],
   },
 ];
 
@@ -112,13 +147,15 @@ function buildStreetHoverZonesGeoJson(buildings) {
           },
           geometry: {
             type: "Polygon",
-            coordinates: [[
-              [lng - dLng, lat - dLat],
-              [lng + dLng, lat - dLat],
-              [lng + dLng, lat + dLat],
-              [lng - dLng, lat + dLat],
-              [lng - dLng, lat - dLat],
-            ]],
+            coordinates: [
+              [
+                [lng - dLng, lat - dLat],
+                [lng + dLng, lat - dLat],
+                [lng + dLng, lat + dLat],
+                [lng - dLng, lat + dLat],
+                [lng - dLng, lat - dLat],
+              ],
+            ],
           },
         };
       }),
@@ -162,6 +199,7 @@ export default function HivesMap() {
 
   const [hoveredInfo, setHoveredInfo] = useState(null);
   const [cursorPos, setCursorPos] = useState({ x: 24, y: 24 });
+  const [mapError, setMapError] = useState("");
 
   function goToFilteredHives(filterValue) {
     playButtonSound();
@@ -208,17 +246,54 @@ export default function HivesMap() {
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
-    const map = new MapLibreMap({
-      container: mapContainerRef.current,
-      style: "https://tiles.openfreemap.org/styles/positron",
-      center: [121.0118, 14.6000],
-      zoom: 16.2,
-      pitch: 50,
-      bearing: -80,
-      interactive: true,
+    if (typeof MapLibreMap.supported === "function" && !MapLibreMap.supported()) {
+      setMapError("3D map requires WebGL, which is disabled or unsupported on this browser.");
+      return;
+    }
+
+    let map;
+    try {
+      map = new MapLibreMap({
+        container: mapContainerRef.current,
+        style: "https://tiles.openfreemap.org/styles/positron",
+        center: [121.0118, 14.6],
+        zoom: 16.2,
+        pitch: 50,
+        bearing: -80,
+        interactive: true,
+      });
+    } catch (err) {
+      setMapError(err?.message || "Unable to initialize the 3D map.");
+      return;
+    }
+
+    map.on("error", (e) => {
+      const msg = e?.error?.message || "";
+      if (msg && !map.getStyle()) {
+        setMapError(`Map failed to load: ${msg}`);
+      }
     });
 
+    const handleResize = () => {
+      if (mapRef.current) {
+        mapRef.current.resize();
+      }
+    };
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" && mapWrapperRef.current
+        ? new ResizeObserver(() => handleResize())
+        : null;
+
+    if (resizeObserver && mapWrapperRef.current) {
+      resizeObserver.observe(mapWrapperRef.current);
+    }
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
+
     map.on("load", () => {
+      map.resize();
+
       const style = map.getStyle();
       const vectorSourceId = Object.keys(style.sources).find(
         (key) => style.sources[key].type === "vector",
@@ -532,6 +607,11 @@ export default function HivesMap() {
       if (hoverCloseTimerRef.current) {
         clearTimeout(hoverCloseTimerRef.current);
       }
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      }
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
       markerElementsRef.current.clear();
@@ -564,7 +644,24 @@ export default function HivesMap() {
         ref={mapWrapperRef}
         className="relative min-h-[460px] w-full flex-1 bg-[#EAE7DC]"
       >
-        <div ref={mapContainerRef} className="h-full w-full" />
+        <div
+          ref={mapContainerRef}
+          className="h-[460px] w-full sm:h-[520px] lg:h-full"
+        />
+
+        {mapError && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#FFFCF5]/95 p-6 text-center">
+            <div className="max-w-sm rounded-2xl border border-[#D3AF85] bg-[#FFF8E6] p-4 shadow-md">
+              <p className="font-barlow text-base font-extrabold text-[#382314]">
+                Map unavailable on this device
+              </p>
+              <p className="mt-1 font-manrope text-xs text-[#5A5248]">
+                {mapError} You can still tap any location pill above to filter
+                listings directly.
+              </p>
+            </div>
+          </div>
+        )}
 
         {hoveredInfo && (
           <div
