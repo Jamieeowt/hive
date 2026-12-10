@@ -12,6 +12,35 @@ export const DEFAULT_FILTERS = {
   houseRules: [],
 };
 
+const APARTMENT_ONLY_STREETS = ["anonas", "teresa"];
+
+export function matchesLocationFilter(listing, selectedLocation) {
+  if (!selectedLocation) return true;
+
+  const prop = listing.property || {};
+  const propName = String(prop.name || "").trim().toLowerCase();
+  const propAddress = String(prop.address || "").trim().toLowerCase();
+  const propArea = String(prop.area || "").trim().toLowerCase();
+  const housingType = String(prop.housingType || "").trim().toLowerCase();
+  const selectedLower = String(selectedLocation).trim().toLowerCase();
+
+  const haystack = `${propName} ${propAddress} ${propArea}`;
+
+  const isApartmentStreet = APARTMENT_ONLY_STREETS.some((street) =>
+    selectedLower.includes(street),
+  );
+
+  if (isApartmentStreet) {
+    if (housingType !== "apartment") return false;
+
+    return APARTMENT_ONLY_STREETS.some(
+      (street) => selectedLower.includes(street) && haystack.includes(street),
+    );
+  }
+
+  return haystack.includes(selectedLower);
+}
+
 export function parseBudget(value) {
   if (value === "" || value === null || value === undefined) return null;
   const number = Number(value);
@@ -43,7 +72,7 @@ export function filterListings(listings, filters) {
       .filter((listing) => {
         if (listing.status !== "Available") return false;
 
-        if (filters.location && listing.property.name !== filters.location) {
+        if (!matchesLocationFilter(listing, filters.location)) {
           return false;
         }
         if (

@@ -8,14 +8,69 @@ use Aws\S3\S3Client;
 use Aws\Exception\AwsException;
 
 /**
+ * Formats an exception into a non-empty diagnostic string for error logs.
+ */
+function formatR2Exception(\Throwable $e): string
+{
+    $parts = [];
+
+    if ($e instanceof AwsException) {
+        $awsCode = $e->getAwsErrorCode();
+        $awsMsg  = $e->getAwsErrorMessage();
+        $status  = $e->getStatusCode();
+
+        if ($awsCode) {
+            $parts[] = "AWS Code: {$awsCode}";
+        }
+        if ($status) {
+            $parts[] = "HTTP {$status}";
+        }
+        if ($awsMsg) {
+            $parts[] = $awsMsg;
+        }
+    }
+
+    $msg = trim($e->getMessage());
+    if ($msg !== '' && !in_array($msg, $parts, true)) {
+        $parts[] = $msg;
+    }
+
+    if (empty($parts)) {
+        $parts[] = get_class($e) . ' (no message returned)';
+    } else {
+        $parts[] = '[' . get_class($e) . ']';
+    }
+
+    return implode(' | ', $parts);
+}
+
+/**
+ * Resolves an optional custom CA bundle path if configured or found in XAMPP.
+ */
+function resolveR2CaBundle(): ?string
+{
+    $configured = trim((string) hive_config('R2_CA_BUNDLE', ''));
+    if ($configured !== '' && is_file($configured)) {
+        return $configured;
+    }
+
+    $xamppCa = 'C:\\xampp\\php\\extras\\ssl\\cacert.pem';
+    if (DIRECTORY_SEPARATOR === '\\' && is_file($xamppCa)) {
+        return $xamppCa;
+    }
+
+    return null;
+}
+
+/**
  * Returns true when Cloudflare R2 object storage credentials are configured.
  */
 function isR2Configured(): bool
 {
-    $endpoint = (string) hive_config('R2_ENDPOINT', '');
-    $key      = (string) hive_config('R2_ACCESS_KEY_ID', '');
-    $secret   = (string) hive_config('R2_SECRET_ACCESS_KEY', '');
-    $bucket   = (string) hive_config('R2_BUCKET_NAME', '');
+    $endpoint = trim((string) hive_config('R2_ENDPOINT', ''));
+    $key      = trim((string) hive_config('R2_ACCESS_KEY_ID', ''));
+    $secret   = trim((string) hive_config('R2_SECRET_ACCESS_KEY', ''));
+    $bucket   = trim((string) hive_config('R2_BUCKET_NAME', ''));
 
     return $endpoint !== ''
         && strpos($endpoint, 'your_cloudflare_account_id') === false
@@ -32,16 +87,23 @@ function getR2Client(): S3Client
     static $client = null;
 
     if ($client === null) {
-        $client = new S3Client([
+        $config = [
             'region'                  => 'auto',
             'version'                 => 'latest',
-            'endpoint'                => (string) hive_config('R2_ENDPOINT', ''),
+            'endpoint'                => rtrim(trim((string) hive_config('R2_ENDPOINT', '')), '/'),
             'use_path_style_endpoint' => true,
             'credentials'             => [
-                'key'    => (string) hive_config('R2_ACCESS_KEY_ID', ''),
-                'secret' => (string) hive_config('R2_SECRET_ACCESS_KEY', ''),
+                'key'    => trim((string) hive_config('R2_ACCESS_KEY_ID', '')),
+                'secret' => trim((string) hive_config('R2_SECRET_ACCESS_KEY', '')),
             ],
-        ]);
+        ];
+
+        $caBundle = resolveR2CaBundle();
+        if ($caBundle !== null) {
+            $config['http'] = ['verify' => $caBundle];
+        }
+
+        $client = new S3Client($config);
     }
 
     return $client;
@@ -54,6 +116,7 @@ function getR2Client(): S3Client
 function uploadToR2(string $tmpFilePath, string $folder, string $extension, string $mimeType)
 {
     if (!is_file($tmpFilePath)) {
+        error_log("R2 Upload Error: Temporary file does not exist or is not readable: {$tmpFilePath}");
         return false;
     }
 
@@ -64,26 +127,27 @@ function uploadToR2(string $tmpFilePath, string $folder, string $extension, stri
                 return 'data:' . $mimeType . ';base64,' . base64_encode($raw);
             }
         }
-        error_log('HIVE Storage Error: Cloudflare R2 credentials are not configured for serverless upload.');
+        error_log('HIVE Storage Error: Cloudflare R2 credentials are not configured or Aws\\S3\\S3Client is missing.');
         return false;
     }
 
     $folder     = trim($folder, '/');
-    $uniqueName = bin2hex(random_bytes(12)) . '.' . strtolower($extension);
+    $safeExt    = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($extension)) ?: 'jpg';
+    $uniqueName = bin2hex(random_bytes(12)) . '.' . $safeExt;
     $objectKey  = ($folder !== '' ? $folder . '/' : '') . $uniqueName;
 
     try {
         $client = getR2Client();
         $client->putObject([
-            'Bucket'      => (string) hive_config('R2_BUCKET_NAME', ''),
+            'Bucket'      => trim((string) hive_config('R2_BUCKET_NAME', '')),
             'Key'         => $objectKey,
             'SourceFile'  => $tmpFilePath,
             'ContentType' => $mimeType,
         ]);
 
         return $objectKey;
-    } catch (AwsException $e) {
-        error_log('R2 Upload Error: ' . $e->getAwsErrorMessage());
+    } catch (\Throwable $e) {
+        error_log('R2 Upload Error: ' . formatR2Exception($e));
         return false;
     }
 }
@@ -114,14 +178,14 @@ function getR2SignedUrl(?string $storedPath, string $expiresIn = '+15 minutes'):
     try {
         $client = getR2Client();
         $cmd = $client->getCommand('GetObject', [
-            'Bucket' => (string) hive_config('R2_BUCKET_NAME', ''),
+            'Bucket' => trim((string) hive_config('R2_BUCKET_NAME', '')),
             'Key'    => $storedPath,
         ]);
 
         $request = $client->createPresignedRequest($cmd, $expiresIn);
         return (string) $request->getUri();
-    } catch (AwsException $e) {
-        error_log('R2 Signed URL Error: ' . $e->getAwsErrorMessage());
+    } catch (\Throwable $e) {
+        error_log('R2 Signed URL Error: ' . formatR2Exception($e));
         return null;
     }
 }
@@ -147,13 +211,13 @@ function deleteFromR2(?string $storedPath): bool
     try {
         $client = getR2Client();
         $client->deleteObject([
-            'Bucket' => (string) hive_config('R2_BUCKET_NAME', ''),
+            'Bucket' => trim((string) hive_config('R2_BUCKET_NAME', '')),
             'Key'    => $storedPath,
         ]);
 
         return true;
-    } catch (AwsException $e) {
-        error_log('R2 Delete Error: ' . $e->getAwsErrorMessage());
+    } catch (\Throwable $e) {
+        error_log('R2 Delete Error: ' . formatR2Exception($e));
         return false;
     }
 }

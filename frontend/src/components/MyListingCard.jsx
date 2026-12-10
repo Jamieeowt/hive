@@ -54,7 +54,7 @@ export default function MyListingCard({ listing, status, onUpdateStatus }) {
     try {
       await onUpdateStatus(listing.id, selected);
       setNotice(
-        "Placeholder: the status changed on this screen only. Nothing was saved yet.",
+        "Your listing status has been saved.",
       );
     } catch {
       setError("We could not update the status. Please try again.");
