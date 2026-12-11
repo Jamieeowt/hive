@@ -145,7 +145,8 @@ export default function HiveFilters({
           <button
             type="button"
             onClick={handleViewMap}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#D3AF85] bg-[#FFF3D0] px-4 py-3 text-center font-manrope text-sm font-bold text-[#8E5915] transition-colors hover:bg-[#FCE8B5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915]">
+            className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#8E5915] bg-[#F4B315] px-3 font-manrope text-xs font-extrabold text-[#1A141A] shadow-xs transition-all hover:bg-[#D97706] hover:text-white active:translate-y-0"
+          >
             <span>View 3D Area Map</span>
           </button>
         </div>

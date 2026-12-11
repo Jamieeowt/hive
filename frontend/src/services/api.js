@@ -202,22 +202,6 @@ export async function updateProfile({ firstName, lastName, sex }) {
   return parseResponse(res);
 }
 
-export async function reuploadVerificationDocument({ idType = "", file }) {
-  const formData = new FormData();
-  formData.append("reupload_verification", "1");
-  if (idType) {
-    formData.append("id_type", idType);
-  }
-  formData.append("id_document", file);
-
-  const res = await fetch("/api/settings.php", {
-    method: "POST",
-    credentials: "include",
-    body: formData,
-  });
-  return parseResponse(res);
-}
-
 // --- Find a Beestie ---
 export async function fetchBeestiesData() {
   const res = await fetch("/api/beesties.php", { credentials: "include" });
