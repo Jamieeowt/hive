@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Send, Trash2, X } from "lucide-react";
+import { ChevronLeft, Send, Trash2, X } from "lucide-react";
 import hiveMascot from "../assets/hive-mascot.PNG";
 import { canUserAccess, findNavItem } from "../config/navItems";
 import { useSession } from "../context/session";
@@ -353,19 +353,6 @@ export default function BuzzBotWidget() {
           isOpen ? "pointer-events-auto" : "pointer-events-none"
         }`}
       >
-        {/* Attached Left-Edge Collapse Tab (outside overflow-hidden panel, never overlaps chat content) */}
-        {isOpen && (
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Collapse BuzzBot"
-            title="Collapse BuzzBot"
-            className="pointer-events-auto absolute right-full top-1/2 hidden -translate-y-1/2 items-center justify-center rounded-l-xl border border-r-0 border-[#B8750D] bg-linear-to-b from-[#FFF0A6] via-[#F4B315] to-[#E59312] px-1.5 py-4 text-[#1A141A] shadow-[-4px_4px_12px_rgba(66,55,56,0.16)] transition-all duration-200 hover:pl-2 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8E5915] focus-visible:ring-offset-2 motion-reduce:transition-none sm:flex"
-          >
-            <ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" />
-          </button>
-        )}
-
         {/* Unified Page-Fit Slide-Out Side Section */}
         <div
           id="buzzbot-window"

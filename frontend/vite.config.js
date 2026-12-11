@@ -25,7 +25,12 @@ export default defineConfig(({ command }) => ({
       : "/",
   plugins: [react(), tailwindcss()],
   server: {
-    proxy: { "/api": { target: "http://localhost/hive", changeOrigin: true } },
+    proxy: {
+      "/api": {
+        target: process.env.VITE_API_PROXY_TARGET || "http://localhost/hive",
+        changeOrigin: true,
+      },
+    },
   },
   optimizeDeps: { exclude: ["maplibre-gl"] },
 }));
