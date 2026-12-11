@@ -241,7 +241,7 @@ export default function AdminDashboard() {
       fraud ? "Confirm fraud?" : "Dismiss report?",
       report.listingTitle || `Report #${report.id}`,
       fraud
-        ? "The listing will be taken down and the Keeper account will be banned."
+        ? "The listing will be taken down. The Keeper account will not be banned automatically."
         : "The report will be dismissed without changing the listing or Keeper account.",
       fraud ? "Confirm Fraud" : "Dismiss",
       {
