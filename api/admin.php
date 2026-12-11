@@ -122,18 +122,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt2->execute();
                     $stmt2->close();
                 }
-                if ($keeperId > 0) {
-                    $stmt3 = $conn->prepare("UPDATE user SET account_status = 'Banned' WHERE user_id = ? AND user_code != 3");
-                    $stmt3->bind_param('i', $keeperId);
-                    $stmt3->execute();
-                    $stmt3->close();
-                }
             }
 
             $conn->commit();
             jsonSuccess([
                 'message' => ($resolution === 'Confirmed Fraud')
-                    ? 'Report confirmed: Listing taken down and Keeper banned.'
+                    ? 'Report confirmed: Listing taken down.'
                     : 'Report marked as Dismissed.',
             ]);
         } catch (Throwable $e) {
